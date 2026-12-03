@@ -1,0 +1,113 @@
+// Componente mappa per il tuo progetto TanStack (src/components/WorldMap.tsx).
+// Installa: npm i d3-geo topojson-client  e  npm i -D @types/d3-geo @types/topojson-client @types/geojson
+// Scarica https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json in /public/data/countries-50m.json
+// Copia le regole di "mappa-albania.css" nel tuo CSS globale.
+// Uso nella pagina /mappa:  import { WorldMap } from "@/components/WorldMap";  ...  <WorldMap />
+import { useNavigate } from "@tanstack/react-router";
+import { geoMercator, geoNaturalEarth1, geoPath } from "d3-geo";
+import type { Feature, FeatureCollection, Geometry } from "geojson";
+import { useEffect, useMemo, useState } from "react";
+import { feature } from "topojson-client";
+
+const W = 960;
+const H = 500;
+const ALBANIA_ID = "008";
+const INSET = { x: 20, y: 300, w: 230, h: 180 };
+const BALKANS: Feature = {
+  type: "Feature",
+  properties: {},
+  geometry: { type: "Polygon", coordinates: [[[16.5, 38.6], [16.5, 43.6], [23.5, 43.6], [23.5, 38.6], [16.5, 38.6]]] },
+};
+
+type Country = Feature<Geometry, { name: string }>;
+
+function AlbaniaLink({ d, centroid, onGo, label = true }: { d: string; centroid: [number, number]; onGo: () => void; label?: boolean }): React.JSX.Element {
+  const [x, y] = centroid;
+  return (
+    <g
+      className="albania-link"
+      role="link"
+      tabIndex={0}
+      aria-label="Albania — leggi la tappa"
+      onClick={onGo}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onGo();
+        }
+      }}
+    >
+      {label && <circle cx={x} cy={y} r="7" fill="#ef4db4" className="albania-pulse" />}
+      {label && <circle cx={x} cy={y} r="10" fill="transparent" />}
+      <path d={d} className="country-albania" />
+      {label && (
+        <>
+          <line x1={x} y1={y} x2={x + 26} y2={y - 34} stroke="#ef4db4" strokeWidth="1.2" />
+          <g className="albania-label" transform={`translate(${x + 26}, ${y - 52})`}>
+            <rect width="74" height="22" rx="11" fill="#ef4db4" />
+            <text x="37" y="15" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">Albania</text>
+          </g>
+        </>
+      )}
+    </g>
+  );
+}
+
+export function WorldMap(): React.JSX.Element {
+  const navigate = useNavigate();
+  const [countries, setCountries] = useState<Country[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/data/countries-50m.json")
+      .then((r) => r.json())
+      .then((topo) => {
+        if (alive) setCountries((feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry, { name: string }>).features);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const m = useMemo(() => {
+    const world = geoPath(geoNaturalEarth1().fitSize([W, H], { type: "FeatureCollection", features: countries }));
+    const inset = geoPath(
+      geoMercator()
+        .fitExtent([[INSET.x, INSET.y + 26], [INSET.x + INSET.w, INSET.y + INSET.h]], BALKANS)
+        .clipExtent([[INSET.x, INSET.y], [INSET.x + INSET.w, INSET.y + INSET.h]]),
+    );
+    const albania = countries.find((c) => c.id === ALBANIA_ID);
+    return { world, inset, albania };
+  }, [countries]);
+
+  const goAlbania = (): void => {
+    void navigate({ to: "/albania" });
+  };
+  const others = countries.filter((c) => c.id !== ALBANIA_ID);
+  const alb = m.albania;
+  const insetC = alb ? m.inset.centroid(alb) : null;
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Mappa del mondo">
+      {others.map((c, i) => (
+        <path key={String(c.id ?? i)} d={m.world(c) ?? ""} className="country" />
+      ))}
+      {alb && insetC && (
+        <>
+          <AlbaniaLink d={m.world(alb) ?? ""} centroid={m.world.centroid(alb)} onGo={goAlbania} />
+          <g>
+            <rect x={INSET.x} y={INSET.y} width={INSET.w} height={INSET.h} rx="10" fill="#f4f1fa" stroke="#ef4db4" strokeWidth="1.5" />
+            {others.map((c, i) => {
+              const d = m.inset(c);
+              return d ? <path key={`i-${String(c.id ?? i)}`} d={d} className="country" /> : null;
+            })}
+            <AlbaniaLink d={m.inset(alb) ?? ""} centroid={insetC} onGo={goAlbania} label={false} />
+            <text x={INSET.x + 12} y={INSET.y + 18} fontSize="11" fontWeight="700" fill="#101b45" letterSpacing="1.5">BALCANI · ZOOM</text>
+            <text x={insetC[0] + 18} y={insetC[1] + 4} fontSize="13" fontWeight="700" fill="#c42d8c" pointerEvents="none">Albania</text>
+          </g>
+        </>
+      )}
+    </svg>
+  );
+}

@@ -1,0 +1,14 @@
+/* Albania sulla mappa: incolla nel tuo CSS globale */
+.country { fill: #dfe3ee; stroke: #fbf7f2; stroke-width: .5; }
+.country-albania { fill: #ef4db4; stroke: #fff; stroke-width: .6; cursor: pointer; transition: fill .2s ease; outline: none; }
+.albania-link { cursor: pointer; }
+.albania-link:hover .country-albania, .albania-link:focus-visible .country-albania { fill: #c42d8c; }
+.albania-link:hover .albania-label rect, .albania-link:focus-visible .albania-label rect { fill: #c42d8c; }
+.albania-pulse { transform-box: fill-box; transform-origin: center; animation: albania-pulse 2s ease-out infinite; }
+@keyframes albania-pulse { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .albania-pulse { animation: none; } }
+
+/* Se la tua mappa attuale è un SVG con id/classe sull'Albania (es. id="AL"), basta anche solo:
+#AL, [data-country="AL"] { fill: #ef4db4; cursor: pointer; transition: fill .2s; }
+#AL:hover, [data-country="AL"]:hover { fill: #c42d8c; }
+*/
