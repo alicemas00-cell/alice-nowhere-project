@@ -1,0 +1,79 @@
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Caveat:wght@500;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap");
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+body {
+  font-family: "Bricolage Grotesque", sans-serif;
+  background: #fbf7f2;
+  color: #101b45;
+}
+.font-display, h1, h2, h3 { font-family: "Instrument Serif", serif; font-weight: 400; letter-spacing: -0.01em; }
+::selection { background: #ef4db4; color: #fff; }
+.site-title { letter-spacing: 0.12em; }
+
+.hero-overlay { background: linear-gradient(180deg, rgba(16,27,69,0.15) 0%, rgba(16,27,69,0.55) 55%, rgba(16,27,69,0.92) 100%); }
+
+.grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .12; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.marquee-track { animation: marquee 90s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Albania sulla mappa */
+.country { fill: #dfe3ee; stroke: #fbf7f2; stroke-width: .5; transition: fill .25s ease; }
+.country-albania { fill: #ef4db4; stroke: #fff; stroke-width: .6; cursor: pointer; transition: fill .2s ease; outline: none; }
+.albania-link:hover .country-albania, .albania-link:focus-visible .country-albania { fill: #c42d8c; }
+.albania-link:hover .albania-label rect, .albania-link:focus-visible .albania-label rect { fill: #c42d8c; }
+.albania-link { cursor: pointer; }
+.albania-pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track, .albania-pulse { animation: none; }
+}
+
+/* Contenuto degli articoli (editor e pagina pubblica) */
+.article-content { font-size: 1.125rem; line-height: 1.8; color: #1c2550; }
+.article-content > * + * { margin-top: 1.1em; }
+.article-content h2 { font-size: 2.25rem; line-height: 1.15; margin-top: 1.6em; color: #101b45; }
+.article-content h3 { font-size: 1.6rem; line-height: 1.2; margin-top: 1.4em; color: #101b45; }
+.article-content a { color: #c42d8c; text-decoration: underline; text-underline-offset: 3px; }
+.article-content ul { list-style: disc; padding-left: 1.5em; }
+.article-content ol { list-style: decimal; padding-left: 1.5em; }
+.article-content blockquote { border-left: 4px solid #ef4db4; padding-left: 1.2em; font-family: "Instrument Serif", serif; font-size: 1.6rem; line-height: 1.35; color: #101b45; }
+.article-content hr { border: 0; height: 1px; background: rgba(16,27,69,.15); margin: 2.5em 0; }
+.article-content img { max-width: 100%; height: auto; border-radius: 14px; }
+.article-content mark { border-radius: 4px; padding: 0 .15em; }
+.article-content video, .article-content .article-video { width: 100%; border-radius: 14px; background: #000; }
+.article-content audio { width: 100%; }
+.article-content iframe { width: 100%; border: 0; border-radius: 14px; }
+.article-content div[data-youtube-video] iframe { aspect-ratio: 16 / 9; height: auto; }
+.article-content .ProseMirror-selectednode { outline: 3px solid #ef4db4; outline-offset: 2px; border-radius: 14px; }
+.article-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: rgba(16,27,69,.35); float: left; height: 0; pointer-events: none; }
+.ProseMirror { outline: none; }
+.article-content a.affiliate-link { color: #c42d8c; font-weight: 600; }
+.article-content a.affiliate-link::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: .2em; vertical-align: -.05em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E") center / contain no-repeat; }
+.article-content .product-box { border-radius: 18px; background: #fdeef7; padding: 1.25rem; }
+.article-content .product-box-title { display: block; font-size: .75rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #c42d8c; margin-bottom: .9rem; }
+.article-content .product-grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.article-content .product-card { display: flex; flex-direction: column; background: #fff; border-radius: 14px; padding: .75rem; box-shadow: 0 1px 3px rgba(16,27,69,.08); }
+.article-content .product-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; margin-bottom: .6rem; }
+.article-content .product-card h4 { font-family: "Instrument Serif", serif; font-size: 1.35rem; line-height: 1.15; color: #101b45; margin: 0; }
+.article-content .product-card p { font-size: .9rem; line-height: 1.4; color: rgba(16,27,69,.7); margin: .3rem 0 0; }
+.article-content .product-card a.product-buy { margin-top: auto; align-self: flex-start; display: inline-block; margin-top: .7rem; background: #ef4db4; color: #fff; text-decoration: none; font-size: .78rem; font-weight: 700; padding: .4rem .85rem; border-radius: 999px; transition: background-color .2s; }
+.article-content .product-card a.product-buy:hover { background: #c42d8c; }
+.article-gallery { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+.article-gallery::-webkit-scrollbar { display: none; }
+.article-content .article-gallery figure { flex: none; width: 85%; margin: 0; scroll-snap-align: center; }
+.article-content .article-gallery img { width: 100%; max-width: none; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; cursor: zoom-in; }
+.article-content .article-gallery figcaption { margin-top: .4rem; font-family: "Caveat", cursive; font-size: 1.35rem; line-height: 1.2; color: #c42d8c; }
+@media (min-width: 640px) { .article-content .article-gallery figure { width: 72%; } }
+.gallery-wrap .gallery-btn { top: calc(50% - 1rem); }
+.gallery-wrap { position: relative; }
+.gallery-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,.95); color: #101b45; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(16,27,69,.25); transition: background-color .2s, color .2s; }
+.gallery-btn:hover { background: #ef4db4; color: #fff; }
+.gallery-btn.prev { left: 10px; } .gallery-btn.next { right: 10px; }
+.ProseMirror [data-resize-handle] { background: #ef4db4; border-radius: 3px; }
