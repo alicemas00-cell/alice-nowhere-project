@@ -1,8 +1,17 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, X } from "lucide-react";
-import { heroImage, journalImage, photos } from "../lib/site-content";
+import { heroImage, journalImage, photos as defaultPhotos } from "../lib/site-content";
+
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+function resolveAssetUrl(url) {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  if (url.startsWith("/api/") && API_BASE) return `${API_BASE}${url}`;
+  return url;
+}
 
 const ease = [0.22, 1, 0.36, 1];
 const reveal = { initial: { opacity: 0.3, y: 28 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.15 }, transition: { duration: 0.8, ease } };
@@ -24,7 +33,7 @@ const Hero = () => {
   const scale = useTransform(scrollYProgress, [0, 1], [1.05, 1.18]);
   return (
     <section ref={ref} className="grain relative isolate flex min-h-[92vh] items-end overflow-hidden" data-testid="hero">
-      <motion.img src={heroImage} alt="" style={{ y, scale }} className="absolute inset-0 -z-20 size-full object-cover" />
+      <motion.img src={resolveAssetUrl(heroImage)} alt="" style={{ y, scale }} className="absolute inset-0 -z-20 size-full object-cover" />
       <div className="hero-overlay absolute inset-0 -z-10" />
       <div className="mx-auto w-full max-w-6xl px-5 pb-20 text-white">
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="text-xs font-bold uppercase tracking-[0.25em] text-brand-pink-soft">Un viaggio dalla A alla Z</motion.p>
@@ -84,12 +93,12 @@ const Journal = () => (
         <h2 className="mt-3 text-4xl md:text-5xl">Cronache di viaggio e aggiornamenti</h2>
         <p className="mt-6 text-lg leading-relaxed text-white/80">In questo diario virtuale racconto ogni tappa, dai preparativi alle scoperte sul campo. Non sempre troverai consigli pratici, ma la mia esperienza così com'è: autentica, vissuta a modo mio, senza imitare nessuno ma lasciandomi ispirare da ciò che incontro. Ogni lettera dell'alfabeto sarà una storia a sé, perché ogni viaggio è diverso dall'altro — <em className="font-semibold italic text-brand-pink" data-testid="journal-highlight">proprio come spero di tornare diversa io ad ogni rientro.</em></p>
       </motion.div>
-      <motion.img {...reveal} whileHover={{ rotate: 0, scale: 1.02 }} src={journalImage} alt="Macchina fotografica e foto su una mappa" loading="lazy" className="aspect-[4/3] w-full rotate-1 rounded-lg object-cover shadow-2xl ring-8 ring-white" />
+      <motion.img {...reveal} whileHover={{ rotate: 0, scale: 1.02 }} src={resolveAssetUrl(journalImage)} alt="Macchina fotografica e foto su una mappa" loading="lazy" className="aspect-[4/3] w-full rotate-1 rounded-lg object-cover shadow-2xl ring-8 ring-white" />
     </div>
   </section>
 );
 
-const Gallery = ({ onSelect }) => (
+const Gallery = ({ photos, onSelect }) => (
   <section id="galleria" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24">
     <motion.div {...reveal} className="max-w-2xl">
       <Eyebrow tone="blue">Istanti raccolti lungo la strada</Eyebrow>
@@ -101,13 +110,13 @@ const Gallery = ({ onSelect }) => (
         <motion.button
           {...reveal}
           transition={{ ...reveal.transition, delay: i * 0.08 }}
-          key={photo.src}
+          key={`${photo.src}-${i}`}
           type="button"
           data-testid={`gallery-photo-${i}`}
           onClick={() => onSelect(photo)}
           className={`group relative overflow-hidden rounded-lg text-left ${i === 0 ? "md:col-span-2 md:row-span-2" : ""}`}
         >
-          <img src={photo.src} alt={photo.alt} loading="lazy" className="aspect-[4/3] size-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          <img src={resolveAssetUrl(photo.src)} alt={photo.alt || photo.caption || ""} loading="lazy" className="aspect-[4/3] size-full object-cover transition-transform duration-700 group-hover:scale-105" />
           <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-brand-blue-deep/90 to-transparent p-4 font-semibold text-white">
             {photo.caption} <ArrowRight className="size-4" />
           </span>
@@ -147,13 +156,32 @@ const Newsletter = () => {
 
 export default function HomePage() {
   const [selected, setSelected] = useState(null);
+  const [galleryPhotos, setGalleryPhotos] = useState(defaultPhotos);
+
+  useEffect(() => {
+    let active = true;
+    const url = API_BASE ? `${API_BASE}/api/settings` : "/api/settings";
+    fetch(url, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (Array.isArray(data.gallery_photos) && data.gallery_photos.length > 0) {
+          setGalleryPhotos(data.gallery_photos);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <>
       <Hero />
       <Marquee />
       <Project />
       <Journal />
-      <Gallery onSelect={setSelected} />
+      <Gallery photos={galleryPhotos} onSelect={setSelected} />
       <Newsletter />
       {selected !== null && (
         <div role="dialog" aria-modal="true" aria-label={selected.caption} data-testid="photo-lightbox"
@@ -161,10 +189,13 @@ export default function HomePage() {
           <button type="button" aria-label="Chiudi immagine" data-testid="lightbox-close" className="absolute right-5 top-5 rounded-full bg-white p-2 text-brand-blue-deep">
             <X className="size-5" />
           </button>
-          <img src={selected.src} alt={selected.alt} className="max-h-[80vh] rounded-lg object-contain" />
+          <img src={resolveAssetUrl(selected.src)} alt={selected.alt || selected.caption || ""} className="max-h-[80vh] rounded-lg object-contain" />
           <p className="font-display text-xl text-white">{selected.caption}</p>
         </div>
       )}
+    </>
+  );
+}
     </>
   );
 }
