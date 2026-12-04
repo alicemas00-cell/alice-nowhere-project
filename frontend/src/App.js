@@ -10,6 +10,7 @@ import ArticlePage from "@/pages/ArticlePage";
 import EditorPage from "@/pages/EditorPage";
 import LoginPage from "@/pages/LoginPage";
 import PackIndexPage from "@/pages/PackIndexPage";
+import GalleryPage from "@/pages/GalleryPage";
 import PackPage from "@/pages/PackPage";
 import PackEditorPage from "@/pages/PackEditorPage";
 import CountriesAdminPage from "@/pages/CountriesAdminPage";
@@ -24,6 +25,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/mappa" element={<MapPage />} />
             <Route path="/cosa-porto-con-me" element={<PackIndexPage />} />
+            <Route path="/galleria" element={<GalleryPage />} />
             <Route path="/accesso" element={<LoginPage />} />
             <Route path="/scrivi/nuovo" element={<AdminRoute><EditorPage /></AdminRoute>} />
             <Route path="/scrivi/paesi" element={<AdminRoute><CountriesAdminPage /></AdminRoute>} />
@@ -33,6 +35,7 @@ function App() {
             <Route path="/:country" element={<CountryPage />} />
             <Route path="/:country/zaino" element={<PackPage />} />
             <Route path="/:country/:slug" element={<ArticlePage />} />
+
           </Route>
         </Routes>
       </BrowserRouter>
