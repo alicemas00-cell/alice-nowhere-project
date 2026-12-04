@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { photos as defaultPhotos } from "../lib/site-content";
 
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const RAW_API_BASE =
+  (typeof process !== "undefined" && process.env && process.env.REACT_APP_API_URL) ||
+  "https://alice-nowhere-project.onrender.com";
+
+const API_BASE = String(RAW_API_BASE).replace(/\/+$/, "");
 
 function apiUrl(path) {
   return API_BASE ? `${API_BASE}${path}` : path;
