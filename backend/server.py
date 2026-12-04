@@ -152,8 +152,9 @@ class GalleryPhoto(BaseModel):
 
 
 class SettingsIn(BaseModel):
-    affiliate_notice: str = Field(min_length=1, max_length=500)
+    affiliate_notice: Optional[str] = Field(default=None, max_length=500)
     gallery_photos: Optional[list[GalleryPhoto]] = None
+    full_gallery_photos: Optional[list[GalleryPhoto]] = None
 
 
 DEFAULT_NOTICE = "Questa pagina contiene link affiliati: se acquisti, ricevo una piccola commissione senza costi per te."
@@ -459,19 +460,26 @@ async def get_settings():
     return {
         "affiliate_notice": doc.get("affiliate_notice") or DEFAULT_NOTICE,
         "gallery_photos": doc.get("gallery_photos"),
+        "full_gallery_photos": doc.get("full_gallery_photos"),
     }
 
 
 @api.put("/settings")
 async def update_settings(body: SettingsIn, admin: dict = Depends(current_admin)):
-    update = {"affiliate_notice": body.affiliate_notice}
+    update = {}
+    if body.affiliate_notice is not None:
+        update["affiliate_notice"] = body.affiliate_notice
     if body.gallery_photos is not None:
         update["gallery_photos"] = [p.model_dump() for p in body.gallery_photos]
-    await db.settings.update_one({"key": "site"}, {"$set": update}, upsert=True)
+    if body.full_gallery_photos is not None:
+        update["full_gallery_photos"] = [p.model_dump() for p in body.full_gallery_photos]
+    if update:
+        await db.settings.update_one({"key": "site"}, {"$set": update}, upsert=True)
     saved = await db.settings.find_one({"key": "site"}) or {}
     return {
         "affiliate_notice": saved.get("affiliate_notice") or DEFAULT_NOTICE,
         "gallery_photos": saved.get("gallery_photos"),
+        "full_gallery_photos": saved.get("full_gallery_photos"),
     }
 
 
