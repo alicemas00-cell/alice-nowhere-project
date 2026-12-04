@@ -1,6 +1,6 @@
 import { Node, mergeAttributes, ReactNodeViewRenderer } from "@tiptap/react";
 import { GalleryView } from "./GalleryView";
-import { ProductBoxView } from "./ProductBoxView";
+import { ProductBoxViews } from "./ProductBoxViews";
 
 const SPONSORED = { target: "_blank", rel: "sponsored nofollow noopener" };
 
@@ -37,7 +37,7 @@ export const ProductBox = Node.create({
     return ["div", { "data-products": "true", class: "product-box" }, ["span", { class: "product-box-title" }, "Prodotti consigliati"], ["div", { class: "product-grid" }, ...cards]];
   },
   addNodeView() {
-    return ReactNodeViewRenderer(ProductBoxView);
+    return ReactNodeViewRenderer(ProductBoxViews);
   },
 });
 
