@@ -47,6 +47,7 @@ export const Layout = () => {
             <NavLink to="/" end className={navCls} data-testid="nav-home">Home</NavLink>
             <NavLink to="/mappa" className={navCls} data-testid="nav-mappa">Mappa A-Z</NavLink>
             <NavLink to="/cosa-porto-con-me" className={navCls} data-testid="nav-cosa-porto">Cosa porto con me</NavLink>
+            <NavLink to="/galleria" className={navCls} data-testid="nav-galleria">Galleria</NavLink>
             <SocialMenu />
           </nav>
           <div className="order-2 lg:order-3"><SearchDialog /></div>
