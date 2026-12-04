@@ -37,7 +37,7 @@ export default function GalleryPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-16">
+    <main className="mx-auto max-w-6xl px-5 py-28">
       <h1 className="text-4xl md:text-5xl">Galleria</h1>
       <p className="mt-3 max-w-2xl text-brand-blue-deep/75">
         Tutti gli scatti e i momenti raccolti lungo il viaggio.
