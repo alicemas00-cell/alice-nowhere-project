@@ -250,4 +250,92 @@ export default function GalleryPage() {
                 </label>
                 <input
                   type="text"
-                  value={draft
+                  value={draft.src}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, src: e.target.value }))}
+                  placeholder="/api/files/... oppure https://..."
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-pink"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-brand-blue-deep">
+                  Didascalia della foto
+                </label>
+                <input
+                  type="text"
+                  value={draft.caption}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, caption: e.target.value }))}
+                  placeholder="Es. Alba sulle Alpi Albanesi, Valbona"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-pink"
+                />
+              </div>
+
+              {errorMsg && (
+                <p className="text-sm font-medium text-red-600">{errorMsg}</p>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              {editingIndex >= 0 ? (
+                <button
+                  type="button"
+                  onClick={handleDeleteItem}
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+                >
+                  <Trash2 className="size-4" /> Elimina
+                </button>
+              ) : (
+                <span />
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingIndex(null)}
+                  className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  Annulla
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || uploading}
+                  className="rounded-full bg-brand-pink px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-pink-dark disabled:opacity-50"
+                >
+                  {saving ? "Salvataggio..." : "Salva"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {selected !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selected.caption || "Foto"}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-brand-blue-deep/90 p-6"
+          onClick={() => setSelected(null)}
+        >
+          <button
+            type="button"
+            aria-label="Chiudi immagine"
+            className="absolute right-5 top-5 rounded-full bg-white p-2 text-brand-blue-deep"
+            onClick={() => setSelected(null)}
+          >
+            <X className="size-5" />
+          </button>
+          <img
+            src={resolveAssetUrl(selected.src)}
+            alt={selected.alt || selected.caption || ""}
+            className="max-h-[80vh] rounded-lg object-contain"
+          />
+          {selected.caption && (
+            <p className="font-display text-xl text-white">{selected.caption}</p>
+          )}
+        </div>
+      )}
+    </main>
+  );
+}
