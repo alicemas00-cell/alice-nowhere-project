@@ -1,6 +1,6 @@
 import { Node, mergeAttributes, ReactNodeViewRenderer } from "@tiptap/react";
 import { GalleryView } from "./GalleryView";
-import { ProductBoxViews } from "./ProductBoxViews";
+import { ProductBoxView as ProductBoxViews } from "./ProductBoxViews";
 
 const SPONSORED = { target: "_blank", rel: "sponsored nofollow noopener" };
 
