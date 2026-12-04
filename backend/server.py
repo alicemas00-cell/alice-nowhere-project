@@ -499,10 +499,17 @@ async def serve_file(path: str, request: Request):
 
 app.include_router(api)
 
+raw_origins = os.environ.get("FRONTEND_URL", "")
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in raw_origins.split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=[os.environ["FRONTEND_URL"]],
+    allow_origins=allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
