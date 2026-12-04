@@ -3,6 +3,9 @@ import { Check, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { photos as defaultPhotos } from "../lib/site-content";
 
+const DEFAULT_NOTICE =
+  "Questa pagina contiene link affiliati: se acquisti, ricevo una piccola commissione senza costi per te.";
+
 const RAW_API_BASE =
   (typeof process !== "undefined" && process.env && process.env.REACT_APP_API_URL) ||
   "https://alice-nowhere-project.onrender.com";
@@ -19,6 +22,7 @@ function resolveAssetUrl(url) {
 export default function GalleryPage() {
   const { user } = useAuth();
   const [photos, setPhotos] = useState(defaultPhotos);
+  const [affiliateNotice, setAffiliateNotice] = useState(DEFAULT_NOTICE);
   const [selected, setSelected] = useState(null);
 
   const [editingIndex, setEditingIndex] = useState(null);
@@ -35,6 +39,9 @@ export default function GalleryPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
+        if (typeof data.affiliate_notice === "string" && data.affiliate_notice) {
+          setAffiliateNotice(data.affiliate_notice);
+        }
         if (Array.isArray(data.full_gallery_photos) && data.full_gallery_photos.length > 0) {
           setPhotos(data.full_gallery_photos);
         }
@@ -55,7 +62,10 @@ export default function GalleryPage() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ full_gallery_photos: nextPhotos }),
+        body: JSON.stringify({
+          affiliate_notice: affiliateNotice,
+          full_gallery_photos: nextPhotos,
+        }),
       });
       if (!res.ok) {
         const text = await res.text().catch(() => "");
