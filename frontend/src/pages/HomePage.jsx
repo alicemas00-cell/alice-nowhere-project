@@ -196,6 +196,4 @@ export default function HomePage() {
     </>
   );
 }
-    </>
-  );
-}
+
