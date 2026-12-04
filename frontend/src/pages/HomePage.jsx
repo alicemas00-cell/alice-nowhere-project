@@ -121,8 +121,14 @@ const Gallery = ({ photos, onSelect }) => (
           className={`group relative overflow-hidden rounded-lg text-left ${i === 0 ? "md:col-span-2 md:row-span-2" : ""}`}
         >
           <img src={resolveAssetUrl(photo.src)} alt={photo.alt || photo.caption || ""} loading="lazy" className="aspect-[4/3] size-full object-cover transition-transform duration-700 group-hover:scale-105" />
-          <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-brand-blue-deep/90 to-transparent p-4 font-semibold text-white">
-            {photo.caption} <ArrowRight className="size-4" />
+         <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-brand-blue-deep/90 to-transparent p-4 font-semibold text-white">
+            <Link
+              to="/galleria"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-2 hover:underline"
+            >
+              {photo.caption} <ArrowRight className="size-4" />
+            </Link>
           </span>
         </motion.button>
       ))}
