@@ -32,10 +32,10 @@ export default function GalleryPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  useEffect(() => {
+useEffect(() => {
     let active = true;
     const url = API_BASE ? `${API_BASE}/api/settings` : "/api/settings";
-    fetch(url, { credentials: "include" })
+    fetch(url, { credentials: "include", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
