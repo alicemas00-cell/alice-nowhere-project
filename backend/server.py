@@ -500,7 +500,8 @@ async def upload(file: UploadFile = File(...), admin: dict = Depends(current_adm
     result = await asyncio.to_thread(put_object, path, data, ctype)
     await db.files.insert_one({"storage_path": result["path"], "original_filename": file.filename, "content_type": ctype,
                                "size": result.get("size", len(data)), "is_deleted": False, "created_at": now_iso()})
-    return {"url": f"/api/files/{result['path']}", "content_type": ctype, "name": file.filename}
+base_url = os.environ.get("BACKEND_URL", "https://alice-nowhere-project.onrender.com").rstrip("/")
+    return {"url": f"{base_url}/api/files/{result['path']}", "content_type": ctype, "name": file.filename}
 
 
 @api.get("/files/{path:path}")
