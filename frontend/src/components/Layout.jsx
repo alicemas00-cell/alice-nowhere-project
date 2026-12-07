@@ -44,7 +44,8 @@ export const Layout = () => {
             <SiteTitle className="text-lg sm:text-xl" testId="nav-site-title" />
           </Link>
           <nav className="order-3 flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-5 lg:order-2 lg:ml-auto lg:w-auto">
-            <NavLink to="/" end className={navCls} data-testid="nav-home">Home</NavLink>
+            <NavLink to="/" end className={navCls} data-testid="nav-home">Home</NavLink> 
+            <NavLink to="/about" className={navCls} data-testid="nav-about">About</NavLink>
             <NavLink to="/mappa" className={navCls} data-testid="nav-mappa">Mappa A-Z</NavLink>
             <NavLink to="/cosa-porto-con-me" className={navCls} data-testid="nav-cosa-porto">Cosa porto con me</NavLink>
             <NavLink to="/galleria" className={navCls} data-testid="nav-galleria">Galleria</NavLink>
