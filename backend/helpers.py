@@ -6,14 +6,20 @@ from datetime import datetime, timezone, timedelta
 
 import bcrypt
 import jwt
-import requests
 from fastapi import HTTPException, Request
+from pymongo import MongoClient
 
 JWT_ALGORITHM = "HS256"
 
-STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
-STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
-_storage_key = None
+_mongo_client = None
+
+
+def _get_collection():
+    global _mongo_client
+    if _mongo_client is None:
+        _mongo_client = MongoClient(os.environ["MONGO_URL"])
+    db = _mongo_client[os.environ["DB_NAME"]]
+    return db["media_blobs"]
 
 
 def hash_password(password: str) -> str:
@@ -67,25 +73,26 @@ def slugify(text: str) -> str:
     return s or uuid.uuid4().hex[:8]
 
 
-def init_storage(force: bool = False) -> str:
-    global _storage_key
-    if _storage_key and not force:
-        return _storage_key
-    resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": os.environ["EMERGENT_LLM_KEY"]}, timeout=30)
-    resp.raise_for_status()
-    _storage_key = resp.json()["storage_key"]
-    return _storage_key
+def init_storage(force: bool = False) -> bool:
+    _get_collection()
+    return True
 
 
 def put_object(path: str, data: bytes, content_type: str) -> dict:
-    resp = requests.put(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(), "Content-Type": content_type}, data=data, timeout=300)
-    if resp.status_code == 404:
-        resp = requests.put(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(force=True), "Content-Type": content_type}, data=data, timeout=300)
-    resp.raise_for_status()
-    return resp.json()
+    col = _get_collection()
+    col.update_one(
+        {"path": path},
+        {"$set": {"path": path, "data": data, "content_type": content_type, "size": len(data)}},
+        upsert=True,
+    )
+    return {"path": path, "size": len(data)}
 
 
 def get_object(path: str) -> tuple:
-    resp = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage()}, timeout=120)
-    resp.raise_for_status()
-    return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+    col = _get_collection()
+    doc = col.find_one({"path": path})
+    if not doc or "data" not in doc:
+        raise HTTPException(status_code=404, detail="File non trovato")
+    raw = doc["data"]
+    data = bytes(raw) if not isinstance(raw, (bytes, bytearray)) else bytes(raw)
+    return data, doc.get("content_type", "application/octet-stream")
