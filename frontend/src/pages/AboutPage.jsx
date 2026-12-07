@@ -20,12 +20,23 @@ export default function AboutPage() {
     setLoading(true);
     api
       .get("/articles", { params: { country: "about" } })
-      .then((r) => {
+      .then(async (r) => {
         if (!alive) return;
         const list = Array.isArray(r.data) ? r.data : r.data?.items || [];
         const chosen =
           list.find((item) => item.published) || (user ? list[0] : null) || null;
-        setArticle(chosen);
+        if (!chosen) {
+          setArticle(null);
+          return;
+        }
+        try {
+          const detailRes = chosen.slug
+            ? await api.get(`/articles/${chosen.slug}`)
+            : await api.get(`/articles/by-id/${chosen.id}`);
+          if (alive) setArticle({ ...chosen, ...detailRes.data });
+        } catch {
+          if (alive) setArticle(chosen);
+        }
       })
       .catch(() => {
         if (alive) setArticle(null);
