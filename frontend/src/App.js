@@ -7,6 +7,7 @@ import HomePage from "@/pages/HomePage";
 import MapPage from "@/pages/MapPage";
 import CountryPage from "@/pages/CountryPage";
 import ArticlePage from "@/pages/ArticlePage";
+import AboutPage from "@/pages/AboutPage";
 import EditorPage from "@/pages/EditorPage";
 import LoginPage from "@/pages/LoginPage";
 import PackIndexPage from "@/pages/PackIndexPage";
@@ -23,6 +24,7 @@ function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/mappa" element={<MapPage />} />
             <Route path="/cosa-porto-con-me" element={<PackIndexPage />} />
             <Route path="/galleria" element={<GalleryPage />} />
@@ -35,7 +37,6 @@ function App() {
             <Route path="/:country" element={<CountryPage />} />
             <Route path="/:country/zaino" element={<PackPage />} />
             <Route path="/:country/:slug" element={<ArticlePage />} />
-
           </Route>
         </Routes>
       </BrowserRouter>
