@@ -41,6 +41,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "countries": [IndexModel([("slug", ASCENDING)], name="slug", unique=True), IndexModel([("map_id", ASCENDING)], name="map_id", unique=True)],
     "settings": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
     "clicks": [IndexModel([("created_at", DESCENDING)], name="created_at"), IndexModel([("url", ASCENDING)], name="url")],
+    "pageviews": [IndexModel([("created_at", DESCENDING)], name="pv_created_at"), IndexModel([("path", ASCENDING)], name="pv_path"),
+    ],
 }
 
 
@@ -166,6 +168,11 @@ class ClickIn(BaseModel):
     label: str = Field(default="", max_length=200)
     page: str = Field(default="", max_length=300)
     source: str = Field(default="", max_length=30)
+
+
+class PageViewIn(BaseModel):
+    path: str = Field(min_length=1, max_length=300)
+    visitor_id: str = Field(default="", max_length=100)
 
 
 class LoginIn(BaseModel):
@@ -422,6 +429,73 @@ async def click_stats(days: int = 0, admin: dict = Depends(current_admin)):
     return {"total": total, "items": [{"url": r["_id"], "count": r["count"], "label": r.get("label") or "", "last": r["last"],
                                           "pages": [p for p in r["pages"] if p][:5], "sources": [s for s in r["sources"] if s]} for r in rows]}
 
+
+@api.post("/views")
+async def track_view(body: PageViewIn, admin: Optional[dict] = Depends(optional_admin)):
+    if admin:
+        return {"ok": True, "skipped": "admin"}
+    clean_path = body.path.strip()[:300] or "/"
+    await db.pageviews.insert_one({
+        "path": clean_path,
+        "visitor_id": body.visitor_id.strip()[:100],
+        "created_at": now_iso(),
+    })
+    return {"ok": True}
+
+
+@api.get("/views/stats")
+async def view_stats(days: int = 30, admin: dict = Depends(current_admin)):
+    match = (
+        {"created_at": {"$gte": (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()}}
+        if days > 0
+        else {}
+    )
+    total_views = await db.pageviews.count_documents(match)
+
+    unique_pipeline = [
+        {"$match": {**match, "visitor_id": {"$ne": ""}}},
+        {"$group": {"_id": "$visitor_id"}},
+        {"$count": "unique_visitors"},
+    ]
+    unique_res = await db.pageviews.aggregate(unique_pipeline).to_list(1)
+    unique_visitors = unique_res[0]["unique_visitors"] if unique_res else total_views
+
+    pages_pipeline = [
+        {"$match": match},
+        {"$sort": {"created_at": -1}},
+        {
+            "$group": {
+                "_id": "$path",
+                "count": {"$sum": 1},
+                "last": {"$first": "$created_at"},
+            }
+        },
+        {"$sort": {"count": -1}},
+        {"$limit": 50},
+    ]
+    pages_rows = await db.pageviews.aggregate(pages_pipeline).to_list(50)
+
+    daily_pipeline = [
+        {"$match": match},
+        {"$project": {"day": {"$substr": ["$created_at", 0, 10]}}},
+        {"$group": {"_id": "$day", "count": {"$sum": 1}}},
+        {"$sort": {"_id": -1}},
+        {"$limit": 30},
+    ]
+    daily_rows = await db.pageviews.aggregate(daily_pipeline).to_list(30)
+
+    return {
+        "total_views": total_views,
+        "unique_visitors": unique_visitors,
+        "pages": [
+            {"path": r["_id"], "count": r["count"], "last": r["last"]}
+            for r in pages_rows
+        ],
+        "daily": [
+            {"day": r["_id"], "count": r["count"]}
+            for r in reversed(daily_rows)
+        ],
+    }
 
 TAG_RE = re.compile(r"<[^>]+>")
 
