@@ -31,41 +31,25 @@ export function ArticleComments({ slug }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const loadComments = async (aliveRef) => {
-    setLoading(true);
-    try {
-      const res = await api.get(`/articles/${slug}/comments`);
-      if (aliveRef.current) {
-        setComments(Array.isArray(res.data) ? res.data : []);
-      }
-    } catch {
-      if (aliveRef.current) setComments([]);
-    } finally {
-      if (aliveRef.current) setLoading(false);
-    }
-  };
-
-  const loadPending = async (aliveRef) => {
-    if (!user) {
-      setPendingComments([]);
-      return;
-    }
-    try {
-      const res = await api.get(`/articles/${slug}/comments/pending`);
-      if (aliveRef.current) {
-        setPendingComments(Array.isArray(res.data) ? res.data : []);
-      }
-    } catch {
-      if (aliveRef.current) setPendingComments([]);
-    }
-  };
-
   useEffect(() => {
     if (!slug) return undefined;
-    const aliveRef = { current: true };
-    loadComments(aliveRef);
+    let alive = true;
+    setLoading(true);
+    api
+      .get(`/articles/${slug}/comments`)
+      .then((res) => {
+        if (alive) {
+          setComments(Array.isArray(res.data) ? res.data : []);
+        }
+      })
+      .catch(() => {
+        if (alive) setComments([]);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
     return () => {
-      aliveRef.current = false;
+      alive = false;
     };
   }, [slug]);
 
@@ -74,13 +58,23 @@ export function ArticleComments({ slug }) {
       setPendingComments([]);
       return undefined;
     }
-    const aliveRef = { current: true };
+    let alive = true;
     if (user.name) setAuthorName(user.name);
-    loadPending(aliveRef);
+    api
+      .get(`/articles/${slug}/comments/pending`)
+      .then((res) => {
+        if (alive) {
+          setPendingComments(Array.isArray(res.data) ? res.data : []);
+        }
+      })
+      .catch(() => {
+        if (alive) setPendingComments([]);
+      });
     return () => {
-      aliveRef.current = false;
+      alive = false;
     };
   }, [slug, user]);
+   
 
   const handleSubmit = async (e) => {
     e.preventDefault();
