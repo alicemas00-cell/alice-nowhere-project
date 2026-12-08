@@ -41,7 +41,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "countries": [IndexModel([("slug", ASCENDING)], name="slug", unique=True), IndexModel([("map_id", ASCENDING)], name="map_id", unique=True)],
     "settings": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
     "clicks": [IndexModel([("created_at", DESCENDING)], name="created_at"), IndexModel([("url", ASCENDING)], name="url")],
-    "pageviews": [IndexModel([("created_at", DESCENDING)], name="pv_created_at"), IndexModel([("path", ASCENDING)], name="pv_path"),]
+    "pageviews": [IndexModel([("created_at", DESCENDING)], name="pv_created_at"), IndexModel([("path", ASCENDING)], name="pv_path")],
     "comments": [IndexModel([("article_slug", ASCENDING), ("created_at", ASCENDING)], name="article_comments"),
     ],
 }
