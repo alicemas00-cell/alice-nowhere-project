@@ -5,6 +5,7 @@ import { api, formatDate } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Lightbox } from "@/components/Lightbox";
 import { ArticleBody } from "@/components/ArticleBody";
+import { ArticleComments } from "@/components/ArticleComments";
 import { AffiliateNotice } from "@/components/AffiliateNotice";
 import { hasAffiliate } from "@/lib/countries";
 
@@ -132,6 +133,7 @@ export default function AboutPage() {
         )}
         {hasAffiliate(article.content_html) && <AffiliateNotice className="mt-8" />}
         <ArticleBody html={article.content_html || ""} onOpen={openLightbox} />
+        {article.slug && <ArticleComments slug={article.slug} />}
       </div>
 
       {lightbox && (
