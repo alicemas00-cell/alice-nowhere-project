@@ -42,6 +42,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "settings": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
     "clicks": [IndexModel([("created_at", DESCENDING)], name="created_at"), IndexModel([("url", ASCENDING)], name="url")],
     "pageviews": [IndexModel([("created_at", DESCENDING)], name="pv_created_at"), IndexModel([("path", ASCENDING)], name="pv_path"),
+    "comments": [IndexModel([("article_slug", ASCENDING), ("created_at", ASCENDING)], name="article_comments"),
     ],
 }
 
@@ -173,6 +174,12 @@ class ClickIn(BaseModel):
 class PageViewIn(BaseModel):
     path: str = Field(min_length=1, max_length=300)
     visitor_id: str = Field(default="", max_length=100)
+  
+
+class CommentIn(BaseModel):
+    author_name: str = Field(min_length=1, max_length=80)
+    content: str = Field(min_length=1, max_length=2000)
+    website: str = Field(default="", max_length=200)  # campo honeypot anti-spam
 
 
 class LoginIn(BaseModel):
@@ -496,6 +503,83 @@ async def view_stats(days: int = 30, admin: dict = Depends(current_admin)):
             for r in reversed(daily_rows)
         ],
     }
+
+@api.get("/articles/{slug}/comments")
+async def list_comments(slug: str):
+    docs = (
+        await db.comments.find({"article_slug": slug, "deleted": {"$ne": True}})
+        .sort("created_at", 1)
+        .to_list(300)
+    )
+    return [
+        {
+            "id": str(d["_id"]),
+            "author_name": d.get("author_name", "Lettore"),
+            "content": d.get("content", ""),
+            "is_author": bool(d.get("is_author", False)),
+            "created_at": d.get("created_at", ""),
+        }
+        for d in docs
+    ]
+
+
+@api.post("/articles/{slug}/comments")
+async def create_comment(
+    slug: str,
+    body: CommentIn,
+    request: Request,
+    admin: Optional[dict] = Depends(optional_admin),
+):
+    if body.website.strip():
+        return {"ok": True}
+
+    article = await db.articles.find_one({"slug": slug, "deleted": {"$ne": True}})
+    if not article or (not article.get("published") and not admin):
+        raise HTTPException(status_code=404, detail="Articolo non trovato")
+
+    name = body.author_name.strip()
+    text = body.content.strip()
+    if not name or not text:
+        raise HTTPException(status_code=400, detail="Inserisci nome e commento")
+
+    if not admin:
+        ip = request.client.host if request.client else "unknown"
+        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=45)).isoformat()
+        recent = await db.comments.find_one({"ip": ip, "created_at": {"$gte": cutoff}})
+        if recent:
+            raise HTTPException(status_code=429, detail="Attendi qualche secondo prima di inviare un altro commento.")
+    else:
+        ip = "admin"
+
+    doc = {
+        "article_slug": slug,
+        "author_name": admin.get("name") or name if admin else name,
+        "content": text,
+        "is_author": bool(admin),
+        "ip": ip,
+        "created_at": now_iso(),
+    }
+    res = await db.comments.insert_one(doc)
+    return {
+        "id": str(res.inserted_id),
+        "author_name": doc["author_name"],
+        "content": doc["content"],
+        "is_author": doc["is_author"],
+        "created_at": doc["created_at"],
+    }
+
+
+@api.delete("/comments/{comment_id}")
+async def delete_comment(comment_id: str, admin: dict = Depends(current_admin)):
+    if not ObjectId.is_valid(comment_id):
+        raise HTTPException(status_code=404, detail="Commento non trovato")
+    res = await db.comments.update_one(
+        {"_id": ObjectId(comment_id)},
+        {"$set": {"deleted": True, "deleted_at": now_iso()}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Commento non trovato")
+    return {"ok": True}
 
 TAG_RE = re.compile(r"<[^>]+>")
 
