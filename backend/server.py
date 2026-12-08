@@ -7,6 +7,7 @@ from contextlib import suppress
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Annotated, Optional
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
@@ -16,7 +17,7 @@ load_dotenv(ROOT_DIR / ".env")
 from bson import ObjectId
 from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from motor.motor_asyncio import AsyncIOMotorClient
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
 from pymongo import ASCENDING, DESCENDING, IndexModel
 from starlette.middleware.cors import CORSMiddleware
 
@@ -176,10 +177,26 @@ class PageViewIn(BaseModel):
     visitor_id: str = Field(default="", max_length=100)
   
 
+def _normalize_website(raw: str) -> str:
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    if not val.startswith(("http://", "https://")):
+        val = f"https://{val}"
+    parsed = urlparse(val)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc or "." not in parsed.netloc:
+        return ""
+    return val
+
+
 class CommentIn(BaseModel):
     author_name: str = Field(min_length=1, max_length=80)
+    email: Optional[EmailStr] = None
+    website: str = Field(default="", max_length=200)
     content: str = Field(min_length=1, max_length=2000)
-    website: str = Field(default="", max_length=200)  # campo honeypot anti-spam
+    notify_updates: bool = False
+    accept_terms: bool = True
+    honeypot: str = Field(default="", max_length=200)
 
 
 class LoginIn(BaseModel):
@@ -504,23 +521,33 @@ async def view_stats(days: int = 30, admin: dict = Depends(current_admin)):
         ],
     }
 
+def _serialize_comment(d: dict, include_private: bool = False) -> dict:
+    item = {
+        "id": str(d["_id"]),
+        "article_slug": d.get("article_slug", ""),
+        "author_name": d.get("author_name", "Lettore"),
+        "website": d.get("website", ""),
+        "content": d.get("content", ""),
+        "is_author": bool(d.get("is_author", False)),
+        "approved": bool(d.get("approved", False)),
+        "created_at": d.get("created_at", ""),
+    }
+    if include_private:
+        item["email"] = d.get("email", "")
+        item["notify_updates"] = bool(d.get("notify_updates", False))
+    return item
+
+
 @api.get("/articles/{slug}/comments")
 async def list_comments(slug: str):
     docs = (
-        await db.comments.find({"article_slug": slug, "deleted": {"$ne": True}})
+        await db.comments.find(
+            {"article_slug": slug, "approved": True, "deleted": {"$ne": True}}
+        )
         .sort("created_at", 1)
         .to_list(300)
     )
-    return [
-        {
-            "id": str(d["_id"]),
-            "author_name": d.get("author_name", "Lettore"),
-            "content": d.get("content", ""),
-            "is_author": bool(d.get("is_author", False)),
-            "created_at": d.get("created_at", ""),
-        }
-        for d in docs
-    ]
+    return [_serialize_comment(d, include_private=False) for d in docs]
 
 
 @api.post("/articles/{slug}/comments")
@@ -530,8 +557,11 @@ async def create_comment(
     request: Request,
     admin: Optional[dict] = Depends(optional_admin),
 ):
-    if body.website.strip():
-        return {"ok": True}
+    if body.honeypot.strip():
+        return {"ok": True, "approved": False}
+
+    if not body.accept_terms:
+        raise HTTPException(status_code=400, detail="Devi accettare l'informativa per inviare il commento.")
 
     article = await db.articles.find_one({"slug": slug, "deleted": {"$ne": True}})
     if not article or (not article.get("published") and not admin):
@@ -551,22 +581,47 @@ async def create_comment(
     else:
         ip = "admin"
 
+    is_author_comment = bool(admin)
     doc = {
         "article_slug": slug,
-        "author_name": admin.get("name") or name if admin else name,
+        "author_name": (admin.get("name") or name) if admin else name,
+        "email": str(body.email).strip().lower() if body.email else "",
+        "website": _normalize_website(body.website),
         "content": text,
-        "is_author": bool(admin),
+        "notify_updates": bool(body.notify_updates),
+        "is_author": is_author_comment,
+        "approved": is_author_comment,
         "ip": ip,
         "created_at": now_iso(),
     }
     res = await db.comments.insert_one(doc)
-    return {
-        "id": str(res.inserted_id),
-        "author_name": doc["author_name"],
-        "content": doc["content"],
-        "is_author": doc["is_author"],
-        "created_at": doc["created_at"],
-    }
+    doc["_id"] = res.inserted_id
+    return _serialize_comment(doc, include_private=is_author_comment)
+
+
+@api.get("/articles/{slug}/comments/pending")
+async def list_pending_comments(slug: str, admin: dict = Depends(current_admin)):
+    docs = (
+        await db.comments.find(
+            {"article_slug": slug, "approved": {"$ne": True}, "deleted": {"$ne": True}}
+        )
+        .sort("created_at", -1)
+        .to_list(200)
+    )
+    return [_serialize_comment(d, include_private=True) for d in docs]
+
+
+@api.patch("/comments/{comment_id}/approve")
+async def approve_comment(comment_id: str, admin: dict = Depends(current_admin)):
+    if not ObjectId.is_valid(comment_id):
+        raise HTTPException(status_code=404, detail="Commento non trovato")
+    res = await db.comments.update_one(
+        {"_id": ObjectId(comment_id), "deleted": {"$ne": True}},
+        {"$set": {"approved": True, "approved_at": now_iso()}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Commento non trovato")
+    return {"ok": True, "approved": True}
 
 
 @api.delete("/comments/{comment_id}")
