@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
-import { Eye, ExternalLink, MousePointerClick, Users } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Download, Eye, ExternalLink, Mail, MousePointerClick, Trash2, Users } from "lucide-react";
+import { toast } from "sonner";
 import { api, formatDate } from "@/lib/api";
 
 const PERIODS = [{ v: 7, l: "7 giorni" }, { v: 30, l: "30 giorni" }, { v: 0, l: "Sempre" }];
 const SOURCES = { articolo: "Testo articolo", prodotti: "Prodotti consigliati", zaino: "Zaino" };
+const CONTACT_SOURCES = { newsletter: "Cartolina / Newsletter", comment: "Commento" };
 
 const pathLabel = (path) => {
   if (!path || path === "/") return "Home";
@@ -14,10 +16,21 @@ const pathLabel = (path) => {
   return path;
 };
 
+const csvEscape = (value) => {
+  const str = String(value ?? "");
+  if (/[",\n;]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
 export default function ClickStatsPage() {
   const [days, setDays] = useState(30);
   const [clicksData, setClicksData] = useState(null);
   const [viewsData, setViewsData] = useState(null);
+
+  const [contacts, setContacts] = useState(null);
+  const [onlyNewsletter, setOnlyNewsletter] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -55,8 +68,87 @@ export default function ClickStatsPage() {
     return () => { alive = false; };
   }, [days]);
 
+  const loadContacts = useCallback(async (filterNewsletter = onlyNewsletter) => {
+    try {
+      const r = await api.get("/contacts", {
+        params: filterNewsletter ? { only_newsletter: true } : {},
+      });
+      setContacts(Array.isArray(r.data) ? r.data : []);
+    } catch {
+      setContacts([]);
+    }
+  }, [onlyNewsletter]);
+
+  useEffect(() => {
+    let alive = true;
+    setContacts(null);
+    api.get("/contacts", {
+      params: onlyNewsletter ? { only_newsletter: true } : {},
+    })
+      .then((r) => {
+        if (alive) setContacts(Array.isArray(r.data) ? r.data : []);
+      })
+      .catch(() => {
+        if (alive) setContacts([]);
+      });
+    return () => { alive = false; };
+  }, [onlyNewsletter]);
+
+  const handleDeleteContact = async (contactId, email) => {
+    if (!window.confirm(`Rimuovere ${email} dall'elenco contatti?`)) return;
+    try {
+      await api.delete(`/contacts/${contactId}`);
+      setContacts((prev) => (Array.isArray(prev) ? prev.filter((c) => c.id !== contactId) : []));
+      toast.success("Contatto rimosso");
+    } catch {
+      toast.error("Errore durante l'eliminazione del contatto");
+    }
+  };
+
+  const handleExportCsv = () => {
+    const list = Array.isArray(contacts) ? contacts : [];
+    if (list.length === 0) {
+      toast.error("Nessun contatto da esportare");
+      return;
+    }
+
+    const headers = [
+      "email",
+      "nome",
+      "sito_web",
+      "newsletter_opt_in",
+      "origini",
+      "ultimo_articolo",
+      "aggiornato_il",
+    ];
+
+    const rows = list.map((c) => [
+      csvEscape(c.email),
+      csvEscape(c.name),
+      csvEscape(c.website),
+      csvEscape(c.newsletter_opt_in ? "si" : "no"),
+      csvEscape((c.sources || []).join("|")),
+      csvEscape(c.article_slug),
+      csvEscape(c.updated_at || c.created_at),
+    ]);
+
+    const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map((r) => r.join(";"))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const tag = onlyNewsletter ? "newsletter" : "tutti-contatti";
+    link.href = url;
+    link.setAttribute("download", `alice-nowhere-${tag}-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("CSV scaricato");
+  };
+
   const maxClick = Math.max(1, ...(clicksData?.items || []).map((i) => i.count));
   const maxPage = Math.max(1, ...(viewsData?.pages || []).map((p) => p.count));
+  const newsletterCount = (contacts || []).filter((c) => c.newsletter_opt_in).length;
 
   return (
     <section className="mx-auto max-w-4xl px-5 pb-40 pt-32" data-testid="click-stats-page">
@@ -110,7 +202,7 @@ export default function ClickStatsPage() {
 
         {viewsData?.pages.length > 0 && (
           <ul className="mt-6 space-y-2.5">
-            {viewsData.pages.map((p, idx) => (
+            {viewsData.pages.map((p) => (
               <li
                 key={p.path}
                 className="relative overflow-hidden rounded-xl border border-brand-blue-deep/10 px-4 py-3"
@@ -220,6 +312,134 @@ export default function ClickStatsPage() {
             </li>
           ))}
         </ol>
+      </div>
+
+      {/* SEZIONE CONTATTI & NEWSLETTER */}
+      <div className="mt-14 rounded-3xl border border-brand-blue-deep/10 bg-white p-6" data-testid="contacts-section">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-pink">Database contatti</p>
+            <h2 className="mt-1 font-display text-3xl">Indirizzi email & newsletter</h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOnlyNewsletter(false)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                !onlyNewsletter
+                  ? "bg-brand-blue-deep text-white"
+                  : "border border-brand-blue-deep/20 hover:border-brand-pink"
+              }`}
+            >
+              Tutti ({contacts?.length ?? 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setOnlyNewsletter(true)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                onlyNewsletter
+                  ? "bg-brand-blue-deep text-white"
+                  : "border border-brand-blue-deep/20 hover:border-brand-pink"
+              }`}
+            >
+              Solo newsletter ({newsletterCount})
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-pink px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-pink-dark"
+            >
+              <Download className="size-3.5" /> Scarica CSV
+            </button>
+          </div>
+        </div>
+
+        {contacts === null && (
+          <p className="mt-6 text-sm text-brand-blue-deep/60">Caricamento contatti…</p>
+        )}
+
+        {contacts !== null && contacts.length === 0 && (
+          <p className="mt-6 rounded-2xl bg-brand-pink-soft/40 p-6 text-sm text-brand-blue-deep/75">
+            Nessun contatto salvato in questo elenco al momento.
+          </p>
+        )}
+
+        {contacts !== null && contacts.length > 0 && (
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-brand-blue-deep/10 text-xs uppercase tracking-wider text-brand-blue-deep/60">
+                  <th className="py-2.5 pr-4">Email</th>
+                  <th className="py-2.5 pr-4">Nome</th>
+                  <th className="py-2.5 pr-4">Origine</th>
+                  <th className="py-2.5 pr-4">Newsletter</th>
+                  <th className="py-2.5 pr-4">Aggiornato</th>
+                  <th className="py-2.5 text-right">Azioni</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-brand-blue-deep/10">
+                {contacts.map((c) => (
+                  <tr key={c.id} className="align-top">
+                    <td className="py-3 pr-4 font-medium text-brand-blue-deep">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Mail className="size-3.5 shrink-0 text-brand-pink" />
+                        <span>{c.email}</span>
+                      </span>
+                      {c.website && (
+                        <p className="mt-0.5 text-xs text-brand-blue-deep/60">{c.website}</p>
+                      )}
+                    </td>
+                    <td className="py-3 pr-4 text-brand-blue-deep/80">
+                      {c.name || <span className="text-brand-blue-deep/40">—</span>}
+                    </td>
+                    <td className="py-3 pr-4">
+                      <div className="flex flex-wrap gap-1">
+                        {(c.sources || []).map((src) => (
+                          <span
+                            key={src}
+                            className="rounded-full bg-brand-pink-soft/50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue-deep"
+                          >
+                            {CONTACT_SOURCES[src] || src}
+                          </span>
+                        ))}
+                      </div>
+                      {c.article_slug && (
+                        <p className="mt-1 text-[11px] text-brand-blue-deep/55">
+                          Articolo: {c.article_slug}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-3 pr-4">
+                      {c.newsletter_opt_in ? (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                          Sì
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-brand-blue-deep/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue-deep/65">
+                          Solo commento
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 pr-4 whitespace-nowrap text-xs text-brand-blue-deep/65">
+                      {formatDate(c.updated_at || c.created_at)}
+                    </td>
+                    <td className="py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteContact(c.id, c.email)}
+                        title="Elimina contatto"
+                        className="rounded-lg p-1.5 text-brand-blue-deep/45 transition-colors hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );
