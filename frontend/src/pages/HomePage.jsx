@@ -138,7 +138,41 @@ const Gallery = ({ photos, onSelect }) => (
 
 const Newsletter = () => {
   const [email, setEmail] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubscribe = async (e) => {
+    e.preventDefault();
+    const cleanEmail = email.trim();
+    if (!cleanEmail || submitting) return;
+
+    setSubmitting(true);
+    setError("");
+    try {
+      const endpoint = API_BASE ? `${API_BASE}/api/newsletter/subscribe` : "/api/newsletter/subscribe";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: cleanEmail, honeypot }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.detail || "Impossibile completare l'iscrizione. Riprova.");
+        return;
+      }
+      setEmail("");
+      setHoneypot("");
+      setSubscribed(true);
+    } catch {
+      setError("Errore di rete durante l'iscrizione. Riprova.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <section className="bg-brand-pink-soft">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-20 md:grid-cols-2">
@@ -150,14 +184,40 @@ const Newsletter = () => {
         {subscribed ? (
           <p role="status" data-testid="newsletter-success" className="rounded-lg bg-white p-5 font-semibold text-brand-blue">Grazie, ci sentiamo presto.</p>
         ) : (
-          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (email.trim() !== "") setSubscribed(true); }}>
-            <label htmlFor="email" className="sr-only">La tua email</label>
-            <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="La tua email" data-testid="newsletter-email-input"
-              className="min-w-0 flex-1 rounded-full border border-brand-blue-deep/15 bg-white px-5 py-3 outline-none focus:ring-2 focus:ring-brand-pink/40" />
-            <button type="submit" data-testid="newsletter-submit-button" className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-blue px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-blue-deep">
-              Iscriviti <ArrowRight className="size-4" />
-            </button>
-          </form>
+          <div className="w-full">
+            <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSubscribe}>
+              <input
+                type="text"
+                name="website_hp"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                className="hidden"
+                aria-hidden="true"
+              />
+              <label htmlFor="email" className="sr-only">La tua email</label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="La tua email"
+                data-testid="newsletter-email-input"
+                className="min-w-0 flex-1 rounded-full border border-brand-blue-deep/15 bg-white px-5 py-3 outline-none focus:ring-2 focus:ring-brand-pink/40"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                data-testid="newsletter-submit-button"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-blue px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-blue-deep disabled:opacity-50"
+              >
+                {submitting ? "Invio…" : "Iscriviti"} <ArrowRight className="size-4" />
+              </button>
+            </form>
+            {error && <p className="mt-2 text-sm font-medium text-red-700">{error}</p>}
+          </div>
         )}
       </div>
     </section>
