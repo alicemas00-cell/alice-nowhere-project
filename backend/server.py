@@ -43,7 +43,10 @@ INDEXES: dict[str, list[IndexModel]] = {
     "settings": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
     "clicks": [IndexModel([("created_at", DESCENDING)], name="created_at"), IndexModel([("url", ASCENDING)], name="url")],
     "pageviews": [IndexModel([("created_at", DESCENDING)], name="pv_created_at"), IndexModel([("path", ASCENDING)], name="pv_path")],
-    "comments": [IndexModel([("article_slug", ASCENDING), ("created_at", ASCENDING)], name="article_comments"),
+    "comments": [IndexModel([("article_slug", ASCENDING), ("created_at", ASCENDING)], name="article_comments")],
+    "contacts": [
+        IndexModel([("email", ASCENDING)], name="email", unique=True),
+        IndexModel([("updated_at", DESCENDING)], name="contacts_updated"),
     ],
 }
 
@@ -198,6 +201,9 @@ class CommentIn(BaseModel):
     accept_terms: bool = True
     honeypot: str = Field(default="", max_length=200)
 
+class NewsletterIn(BaseModel):
+    email: EmailStr
+    honeypot: str = Field(default="", max_length=200)
 
 class LoginIn(BaseModel):
     email: str
@@ -216,6 +222,50 @@ api = APIRouter(prefix="/api")
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
+async def _upsert_contact(
+    email: str,
+    *,
+    name: str = "",
+    website: str = "",
+    source: str = "newsletter",
+    article_slug: str = "",
+    newsletter_opt_in: Optional[bool] = None,
+) -> None:
+    clean_email = email.strip().lower()
+    if not clean_email:
+        return
+    now = now_iso()
+    existing = await db.contacts.find_one({"email": clean_email})
+
+    if not existing:
+        doc = {
+            "email": clean_email,
+            "name": name.strip(),
+            "website": website.strip(),
+            "newsletter_opt_in": bool(newsletter_opt_in) if newsletter_opt_in is not None else (source == "newsletter"),
+            "sources": [source],
+            "article_slug": article_slug,
+            "created_at": now,
+            "updated_at": now,
+        }
+        await db.contacts.insert_one(doc)
+        return
+
+    update: dict = {"updated_at": now}
+    sources = list(dict.fromkeys([*(existing.get("sources") or []), source]))
+    update["sources"] = sources
+    if name.strip() and not existing.get("name"):
+        update["name"] = name.strip()
+    if website.strip() and not existing.get("website"):
+        update["website"] = website.strip()
+    if article_slug:
+        update["article_slug"] = article_slug
+    if newsletter_opt_in is True:
+        update["newsletter_opt_in"] = True
+    elif newsletter_opt_in is False and "newsletter_opt_in" not in existing:
+        update["newsletter_opt_in"] = False
+
+    await db.contacts.update_one({"_id": existing["_id"]}, {"$set": update})
 
 async def current_admin(request: Request) -> dict:
     token = token_from_request(request)
@@ -595,6 +645,15 @@ async def create_comment(
         "created_at": now_iso(),
     }
     res = await db.comments.insert_one(doc)
+    if doc["email"]:
+        await _upsert_contact(
+            doc["email"],
+            name=doc["author_name"],
+            website=doc["website"],
+            source="comment",
+            article_slug=slug,
+            newsletter_opt_in=bool(body.notify_updates),
+        )
     doc["_id"] = res.inserted_id
     return _serialize_comment(doc, include_private=is_author_comment)
 
@@ -634,6 +693,46 @@ async def delete_comment(comment_id: str, admin: dict = Depends(current_admin)):
     )
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Commento non trovato")
+    return {"ok": True}
+
+@api.post("/newsletter/subscribe")
+async def subscribe_newsletter(body: NewsletterIn):
+    if body.honeypot.strip():
+        return {"ok": True}
+    await _upsert_contact(body.email, source="newsletter", newsletter_opt_in=True)
+    return {"ok": True, "message": "Iscrizione registrata. Grazie!"}
+
+
+@api.get("/contacts")
+async def list_contacts(
+    only_newsletter: bool = False,
+    admin: dict = Depends(current_admin),
+):
+    query = {"newsletter_opt_in": True} if only_newsletter else {}
+    docs = await db.contacts.find(query).sort("updated_at", -1).to_list(1000)
+    return [
+        {
+            "id": str(d["_id"]),
+            "email": d.get("email", ""),
+            "name": d.get("name", ""),
+            "website": d.get("website", ""),
+            "newsletter_opt_in": bool(d.get("newsletter_opt_in", False)),
+            "sources": d.get("sources") or [],
+            "article_slug": d.get("article_slug", ""),
+            "created_at": d.get("created_at", ""),
+            "updated_at": d.get("updated_at", ""),
+        }
+        for d in docs
+    ]
+
+
+@api.delete("/contacts/{contact_id}")
+async def delete_contact(contact_id: str, admin: dict = Depends(current_admin)):
+    if not ObjectId.is_valid(contact_id):
+        raise HTTPException(status_code=404, detail="Contatto non trovato")
+    res = await db.contacts.delete_one({"_id": ObjectId(contact_id)})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Contatto non trovato")
     return {"ok": True}
 
 TAG_RE = re.compile(r"<[^>]+>")
