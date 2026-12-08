@@ -5,6 +5,7 @@ import { api, formatDate } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Lightbox } from "@/components/Lightbox";
 import { ArticleBody } from "@/components/ArticleBody";
+import { ArticleComments } from "@/components/ArticleComments";
 import { AffiliateNotice } from "@/components/AffiliateNotice";
 import { hasAffiliate } from "@/lib/countries";
 
