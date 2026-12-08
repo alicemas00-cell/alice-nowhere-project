@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import { AdminBar } from "@/components/AdminBar";
 import { AffiliateTracker } from "@/components/AffiliateTracker";
+import { PageViewTracker } from "@/components/PageViewTracker";
 import { SearchDialog } from "@/components/SearchDialog";
 import { SocialMenu } from "@/components/SocialMenu";
 
@@ -56,6 +57,7 @@ export const Layout = () => {
       </header>
       <main className="flex-1"><Outlet /></main>
       <AdminBar />
+      <PageViewTracker />
       <AffiliateTracker />
       <footer className="bg-brand-blue-deep px-5 py-10 text-sm text-white/70">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
