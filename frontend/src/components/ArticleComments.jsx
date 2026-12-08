@@ -371,4 +371,52 @@ export function ArticleComments({ slug }) {
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Scrivi qui le tue impressioni o domande..."
-            className="mt-1.5 w-full rounded-xl border border-brand
+            className="mt-1.5 w-full rounded-xl border border-brand-blue-deep/20 bg-paper px-4 py-3 text-sm focus:border-brand-pink focus:outline-none"
+          />
+        </div>
+
+        <div className="mt-4 space-y-2.5 text-sm text-brand-blue-deep/80">
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={acceptTerms}
+              onChange={(e) => setAcceptTerms(e.target.checked)}
+              className="mt-1 size-4 rounded border-brand-blue-deep/30 text-brand-pink focus:ring-brand-pink"
+            />
+            <span>
+              Accetto che il mio commento e i dati inseriti vengano trattati per la gestione e moderazione del commento sul blog.
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={notifyUpdates}
+              onChange={(e) => setNotifyUpdates(e.target.checked)}
+              className="mt-1 size-4 rounded border-brand-blue-deep/30 text-brand-pink focus:ring-brand-pink"
+            />
+            <span>
+              Avvisami in caso di risposte o nuovi aggiornamenti legati a questo spazio (facoltativo).
+            </span>
+          </label>
+        </div>
+
+        {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+        {notice && (
+          <p className="mt-3 rounded-xl bg-brand-pink-soft/35 px-4 py-2.5 text-sm font-medium text-brand-blue-deep">
+            {notice}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-pink px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-pink-dark disabled:opacity-50"
+        >
+          <Send className="size-4" />
+          {submitting ? "Invio in corso…" : "Invia commento"}
+        </button>
+      </form>
+    </section>
+  );
+}
