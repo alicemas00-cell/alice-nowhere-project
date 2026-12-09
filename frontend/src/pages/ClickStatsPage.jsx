@@ -103,7 +103,7 @@ export default function ClickStatsPage() {
       if (applicationServerKey.length !== 65 || applicationServerKey[0] !== 4) {
       setPushStatus("idle");
       setPushMessage(
-        `Chiave VAPID non valida in runtime (len=${applicationServerKey.length}, b0=${applicationServerKey[0]}). Verifica REACT_APP_VAPID_PUBLIC_KEY su Vercel.`
+        `Chiave VAPID non valida in runtime (len=${applicationServerKey.length}, b0=${applicationServerKey[0]}, rawLen=${VAPID_PUBLIC_KEY.length}, start=${VAPID_PUBLIC_KEY.slice(0, 6)}). Verifica REACT_APP_VAPID_PUBLIC_KEY su Vercel.`
       );
       return;
       }
@@ -125,7 +125,7 @@ export default function ClickStatsPage() {
         err?.response?.data?.detail ||
         (err?.name ? `${err.name}: ${err.message}` : err?.message) ||
         "Impossibile attivare le notifiche al momento.";
-      setPushMessage(detail);
+      setPushMessage(`${detail} (keyLen=${VAPID_PUBLIC_KEY.length})`);
     }
   };
   
