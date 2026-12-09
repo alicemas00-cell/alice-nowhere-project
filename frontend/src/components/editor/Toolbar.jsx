@@ -116,11 +116,11 @@ const setLink = () => {
     editor.chain().focus().setTextSelection({ from, to }).unsetMark("link").run();
     return;
   }
-
   editor
     .chain()
     .focus()
     .setTextSelection({ from, to })
+    .unsetCode()
     .setMark("link", {
       href: url,
       target: "_blank",
