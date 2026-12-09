@@ -1,0 +1,20 @@
+{
+  "name": "Alice NowHere Admin",
+  "short_name": "ANH Admin",
+  "start_url": "/scrivi/statistiche",
+  "display": "standalone",
+  "background_color": "#fff7fa",
+  "theme_color": "#1b2845",
+  "icons": [
+    {
+      "src": "/img/p3.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/img/p3.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
