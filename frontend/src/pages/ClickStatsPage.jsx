@@ -24,6 +24,23 @@ const csvEscape = (value) => {
   return str;
 };
 
+const VAPID_PUBLIC_KEY = process.env.REACT_APP_VAPID_PUBLIC_KEY || "";
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+const isStandaloneMode = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
 export default function ClickStatsPage() {
   const [days, setDays] = useState(30);
   const [clicksData, setClicksData] = useState(null);
@@ -31,7 +48,73 @@ export default function ClickStatsPage() {
 
   const [contacts, setContacts] = useState(null);
   const [onlyNewsletter, setOnlyNewsletter] = useState(false);
+  const [pushStatus, setPushStatus] = useState("idle"); // "idle" | "loading" | "active" | "denied" | "unsupported"
+  const [pushMessage, setPushMessage] = useState("");
 
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setPushStatus("unsupported");
+      return;
+    }
+    if (Notification.permission === "denied") {
+      setPushStatus("denied");
+      return;
+    }
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => {
+        if (sub) setPushStatus("active");
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleEnableNotifications = async () => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setPushStatus("unsupported");
+      setPushMessage("Questo browser non supporta le notifiche push.");
+      return;
+    }
+    if (!isStandaloneMode()) {
+      setPushMessage("Apri il sito dall'icona salvata sulla schermata Home dell'iPhone per attivare le notifiche.");
+      return;
+    }
+    if (!VAPID_PUBLIC_KEY) {
+      setPushMessage("Manca REACT_APP_VAPID_PUBLIC_KEY nella configurazione del frontend.");
+      return;
+    }
+
+    setPushStatus("loading");
+    setPushMessage("");
+
+    try {
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setPushStatus(permission === "denied" ? "denied" : "idle");
+        setPushMessage("Permesso notifiche non concesso.");
+        return;
+      }
+
+      const existingSub = await registration.pushManager.getSubscription();
+      const subscription =
+        existingSub ||
+        (await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        }));
+
+      await api.post("/push/subscribe", subscription.toJSON());
+      setPushStatus("active");
+      setPushMessage("Notifiche attive su questo iPhone per i nuovi commenti.");
+    } catch (err) {
+      setPushStatus("idle");
+      setPushMessage(err?.response?.data?.detail || "Impossibile attivare le notifiche al momento.");
+    }
+  };
+  
   useEffect(() => {
     let alive = true;
     setClicksData(null);
@@ -158,6 +241,25 @@ export default function ClickStatsPage() {
         Accessi alle pagine e clic sui link affiliati. Le tue visite e i tuoi clic, quando sei loggata, non vengono conteggiati.
       </p>
 
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={handleEnableNotifications}
+          disabled={pushStatus === "loading" || pushStatus === "active"}
+          data-testid="enable-push-button"
+          className="inline-flex items-center gap-2 rounded-full bg-brand-pink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-pink-dark disabled:opacity-60"
+        >
+          {pushStatus === "active"
+            ? "Notifiche attive su questo iPhone"
+            : pushStatus === "loading"
+            ? "Attivazione in corso…"
+            : "Attiva notifiche"}
+        </button>
+        {pushMessage && (
+          <p className="text-sm font-medium text-brand-blue-deep/80">{pushMessage}</p>
+        )}
+      </div>
+      
       <div className="mt-8 flex flex-wrap items-center gap-2" data-testid="click-stats-periods">
         {PERIODS.map((p) => (
           <button
