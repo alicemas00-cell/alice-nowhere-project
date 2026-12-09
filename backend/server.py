@@ -197,6 +197,7 @@ class CommentIn(BaseModel):
     email: Optional[EmailStr] = None
     website: str = Field(default="", max_length=200)
     content: str = Field(min_length=1, max_length=2000)
+    parent_id: Optional[str] = None
     notify_updates: bool = False
     accept_terms: bool = True
     honeypot: str = Field(default="", max_length=200)
@@ -575,6 +576,7 @@ def _serialize_comment(d: dict, include_private: bool = False) -> dict:
     item = {
         "id": str(d["_id"]),
         "article_slug": d.get("article_slug", ""),
+        "parent_id": d.get("parent_id") or None,
         "author_name": d.get("author_name", "Lettore"),
         "website": d.get("website", ""),
         "content": d.get("content", ""),
@@ -631,9 +633,23 @@ async def create_comment(
     else:
         ip = "admin"
 
+   parent_id_clean = None
+    if body.parent_id:
+        if not admin:
+            raise HTTPException(status_code=403, detail="Solo l'autrice può rispondere ai commenti.")
+        if not ObjectId.is_valid(body.parent_id):
+            raise HTTPException(status_code=400, detail="Commento di riferimento non valido")
+        parent_doc = await db.comments.find_one(
+            {"_id": ObjectId(body.parent_id), "article_slug": slug, "deleted": {"$ne": True}}
+        )
+        if not parent_doc:
+            raise HTTPException(status_code=404, detail="Commento a cui rispondere non trovato")
+        parent_id_clean = str(parent_doc["_id"])
+  
     is_author_comment = bool(admin)
     doc = {
         "article_slug": slug,
+        "parent_id": parent_id_clean,
         "author_name": (admin.get("name") or name) if admin else name,
         "email": str(body.email).strip().lower() if body.email else "",
         "website": _normalize_website(body.website),
