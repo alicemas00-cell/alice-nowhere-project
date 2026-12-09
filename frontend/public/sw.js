@@ -24,13 +24,14 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || "/scrivi/statistiche";
+  const rawUrl = event.notification.data?.url || "/scrivi/statistiche";
+  const targetUrl = new URL(rawUrl, self.location.origin).toString();
+
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if ("focus" in client) {
-          client.navigate(targetUrl);
-          return client.focus();
+        if ("navigate" in client && "focus" in client) {
+          return client.navigate(targetUrl).then(() => client.focus());
         }
       }
       if (clients.openWindow) {
