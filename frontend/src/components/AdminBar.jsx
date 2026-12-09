@@ -35,27 +35,29 @@ export const AdminBar = () => {
       )}
 
       <div
-        className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full bg-brand-blue-deep p-1.5 text-sm text-white shadow-2xl"
+        className="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-fit items-center justify-between gap-1 overflow-x-auto rounded-full bg-brand-blue-deep p-1.5 text-xs text-white shadow-2xl sm:inset-x-auto sm:bottom-5 sm:left-1/2 sm:gap-1.5 sm:text-sm sm:-translate-x-1/2"
         data-testid="admin-bar"
       >
-        <span className="hidden px-3 font-semibold text-brand-pink-soft sm:inline">Modalità autrice</span>
+        <span className="hidden whitespace-nowrap px-3 font-semibold text-brand-pink-soft lg:inline">
+          Modalità autrice
+        </span>
         <Link
           to="/scrivi/nuovo"
-          className="inline-flex items-center gap-2 rounded-full bg-brand-pink px-4 py-2 font-semibold transition-colors hover:bg-brand-pink-dark"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-pink px-3 py-1.5 font-semibold whitespace-nowrap transition-colors hover:bg-brand-pink-dark sm:gap-2 sm:px-4 sm:py-2"
           data-testid="admin-bar-new-article"
         >
-          <PenLine className="size-4" /> Scrivi
+          <PenLine className="size-3.5 shrink-0 sm:size-4" /> Scrivi
         </Link>
         <Link
           to="/scrivi/paesi"
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-semibold transition-colors hover:bg-white/10"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 font-semibold whitespace-nowrap transition-colors hover:bg-white/10 sm:gap-1.5 sm:px-3 sm:py-2"
           data-testid="admin-bar-countries"
         >
-          <Globe className="size-4" /> Paesi
+          <Globe className="size-3.5 shrink-0 sm:size-4" /> Paesi
         </Link>
         <Link
           to="/about"
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-semibold transition-colors hover:bg-white/10"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 font-semibold whitespace-nowrap transition-colors hover:bg-white/10 sm:gap-1.5 sm:px-3 sm:py-2"
           data-testid="admin-bar-about"
         >
           About
@@ -64,25 +66,27 @@ export const AdminBar = () => {
           type="button"
           onClick={() => setOpenGallery((prev) => !prev)}
           aria-expanded={openGallery}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 font-semibold whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3 sm:py-2 ${
             openGallery ? "bg-brand-pink text-white" : "hover:bg-white/10"
           }`}
           data-testid="admin-bar-home-gallery"
         >
-          <Images className="size-4" /> Galleria Home
+          <Images className="size-3.5 shrink-0 sm:size-4" />
+          <span className="sm:hidden">Galleria</span>
+          <span className="hidden sm:inline">Galleria Home</span>
         </button>
         <Link
           to="/scrivi/statistiche"
           aria-label="Clic affiliati"
           title="Clic affiliati"
-          className="rounded-full p-2 transition-colors hover:bg-white/10"
+          className="shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2"
           data-testid="admin-bar-stats"
         >
-          <BarChart3 className="size-4" />
+          <BarChart3 className="size-3.5 sm:size-4" />
         </Link>
         <Link
           to="/accesso"
-          className="rounded-full px-3 py-2 font-semibold transition-colors hover:bg-white/10"
+          className="shrink-0 rounded-full px-2.5 py-1.5 font-semibold whitespace-nowrap transition-colors hover:bg-white/10 sm:px-3 sm:py-2"
           data-testid="admin-bar-account"
         >
           Account
@@ -91,10 +95,10 @@ export const AdminBar = () => {
           type="button"
           onClick={logout}
           aria-label="Esci"
-          className="rounded-full p-2 transition-colors hover:bg-white/10"
+          className="shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10 sm:p-2"
           data-testid="admin-bar-logout"
         >
-          <LogOut className="size-4" />
+          <LogOut className="size-3.5 sm:size-4" />
         </button>
       </div>
     </>
