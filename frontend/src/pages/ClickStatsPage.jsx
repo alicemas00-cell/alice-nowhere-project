@@ -117,6 +117,7 @@ export default function ClickStatsPage() {
         "Impossibile attivare le notifiche al momento.";
       setPushMessage(detail);
     }
+  };
   
   useEffect(() => {
     let alive = true;
