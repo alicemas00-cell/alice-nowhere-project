@@ -104,32 +104,31 @@ const setLink = () => {
   };
 
  const setAffiliate = () => {
-    const { from, to, empty } = editor.state.selection;
-    if (empty && !editor.isActive("link")) {
-      return toast.error("Seleziona prima la parola da collegare");
-    }
-    const prev = editor.getAttributes("link").href || "";
-    const raw = window.prompt("Link affiliato (lascia vuoto per rimuoverlo)", prev);
-    if (raw === null) return;
-    const url = normalizeUrl(raw);
-    if (!url) {
-      editor.chain().focus().setTextSelection({ from, to }).unsetLink().run();
-      return;
-    }
+  const { from, to, empty } = editor.state.selection;
+  if (empty && !editor.isActive("link")) {
+    return toast.error("Seleziona prima la parola da collegare");
+  }
+  const prev = editor.getAttributes("link").href || "";
+  const raw = window.prompt("Link affiliato (lascia vuoto per rimuoverlo)", prev);
+  if (raw === null) return;
+  const url = normalizeUrl(raw);
+  if (!url) {
+    editor.chain().focus().setTextSelection({ from, to }).unsetLink().run();
+    return;
+  }
 
-    editor
-      .chain()
-      .focus()
-      .setTextSelection({ from, to })
-      .extendMarkRange("link")
-      .setLink({
-        href: url,
-        target: "_blank",
-        rel: "sponsored nofollow noopener",
-        class: "affiliate-link",
-      })
-      .run();
-  };
+  editor
+    .chain()
+    .focus()
+    .setTextSelection({ from, to })
+    .setLink({
+      href: url,
+      target: "_blank",
+      rel: "sponsored nofollow noopener",
+      class: "affiliate-link",
+    })
+    .run();
+};
 
   
   return (
