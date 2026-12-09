@@ -84,20 +84,45 @@ export const Toolbar = ({ editor }) => {
   if (!editor) return null;
   const c = () => editor.chain().focus();
   const ts = editor.getAttributes("textStyle");
-  const setLink = () => {
-    const prev = editor.getAttributes("link").href || "";
-    const url = window.prompt("Indirizzo del link (lascia vuoto per rimuoverlo)", prev);
-    if (url === null) return;
-    if (url === "") return c().unsetLink().run();
-    c().extendMarkRange("link").setLink({ href: url }).run();
+const normalizeUrl = (raw) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   };
-  const setAffiliate = () => {
-    if (editor.state.selection.empty && !editor.isActive("link")) return toast.error("Seleziona prima la parola da collegare");
+
+const setLink = () => {
+    const { from, to, empty } = editor.state.selection;
+    if (empty && !editor.isActive("link")) {
+      return toast.error("Seleziona prima la parola da collegare");
+    }
     const prev = editor.getAttributes("link").href || "";
-    const url = window.prompt("Link affiliato (lascia vuoto per rimuoverlo)", prev);
-    if (url === null) return;
-    if (url === "") return c().unsetLink().run();
-    c().extendMarkRange("link").setLink({ href: url, target: "_blank", rel: "sponsored nofollow noopener", class: "affiliate-link" }).run();
+    const raw = window.prompt("Indirizzo del link (lascia vuoto per rimuoverlo)", prev);
+    if (raw === null) return;
+    const url = normalizeUrl(raw);
+    if (!url) return c().setTextSelection({ from, to }).unsetLink().run();
+    c().setTextSelection({ from, to }).extendMarkRange("link").setLink({ href: url }).run();
+  };
+
+ const setAffiliate = () => {
+    const { from, to, empty } = editor.state.selection;
+    if (empty && !editor.isActive("link")) {
+      return toast.error("Seleziona prima la parola da collegare");
+    }
+    const prev = editor.getAttributes("link").href || "";
+    const raw = window.prompt("Link affiliato (lascia vuoto per rimuoverlo)", prev);
+    if (raw === null) return;
+    const url = normalizeUrl(raw);
+    if (!url) return c().setTextSelection({ from, to }).unsetLink().run();
+    c()
+      .setTextSelection({ from, to })
+      .extendMarkRange("link")
+      .setLink({
+        href: url,
+        target: "_blank",
+        rel: "sponsored nofollow noopener",
+        class: "affiliate-link",
+      })
+      .run();
   };
   return (
     <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-brand-blue-deep/10 bg-white/95 p-2 shadow-sm backdrop-blur sm:flex-wrap sm:overflow-visible" data-testid="editor-toolbar">
