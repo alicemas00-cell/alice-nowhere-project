@@ -365,8 +365,17 @@ async def login(body: LoginIn, request: Request, response: Response):
         raise HTTPException(status_code=401, detail="Email o password non corretti")
     await db.login_attempts.delete_many({"identifier": identifier})
     uid = str(user["_id"])
-    set_auth_cookies(response, create_access_token(uid, email), create_refresh_token(uid))
-    return {"id": uid, "email": email, "name": user.get("name", ""), "role": user["role"]}
+    access_token = create_access_token(uid, email)
+    refresh_token = create_refresh_token(uid)
+    set_auth_cookies(response, access_token, refresh_token)
+    return {
+        "id": uid,
+        "email": email,
+        "name": user.get("name", ""),
+        "role": user["role"],
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+    }
 
 
 @api.post("/auth/logout")
