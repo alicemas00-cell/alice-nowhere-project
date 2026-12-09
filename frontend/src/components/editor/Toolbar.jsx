@@ -121,12 +121,13 @@ const setLink = () => {
     .chain()
     .focus()
     .setTextSelection({ from, to })
+    .extendMarkRange("link")
     .setLink({
       href: url,
       target: "_blank",
       rel: "sponsored nofollow noopener",
+      class: "affiliate-link",
     })
-    .updateAttributes("link", { class: "affiliate-link" })
     .run();
 };
 
