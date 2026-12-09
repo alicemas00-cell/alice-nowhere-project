@@ -16,7 +16,21 @@ const extensions = [
     heading: { levels: [2, 3] },
     link: false,
   }),
-  Link.configure({
+  Link.extend({
+    addAttributes() {
+      return {
+        ...this.parent?.(),
+        class: {
+          default: null,
+          parseHTML: (element) => element.getAttribute("class"),
+          renderHTML: (attributes) => {
+            if (!attributes.class) return {};
+            return { class: attributes.class };
+          },
+        },
+      };
+    },
+  }).configure({
     openOnClick: false,
     HTMLAttributes: {
       class: "text-brand-pink underline decoration-brand-pink/60 underline-offset-2 font-semibold cursor-pointer",
