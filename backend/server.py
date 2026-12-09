@@ -3,6 +3,8 @@ import logging
 import os
 import re
 import uuid
+import json
+from pywebpush import WebPushException, webpush
 from contextlib import suppress
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -46,8 +48,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "comments": [IndexModel([("article_slug", ASCENDING), ("created_at", ASCENDING)], name="article_comments")],
     "contacts": [
         IndexModel([("email", ASCENDING)], name="email", unique=True),
-        IndexModel([("updated_at", DESCENDING)], name="contacts_updated"),
-    ],
+        IndexModel([("updated_at", DESCENDING)], name="contacts_updated")],
+    "push_subscriptions": [IndexModel([("endpoint", ASCENDING)], name="endpoint", unique=True)],
 }
 
 
@@ -206,6 +208,15 @@ class NewsletterIn(BaseModel):
     email: EmailStr
     honeypot: str = Field(default="", max_length=200)
 
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=1)
+    auth: str = Field(min_length=1)
+
+
+class PushSubscriptionIn(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2000)
+    keys: PushKeys
+
 class LoginIn(BaseModel):
     email: str
     password: str
@@ -268,6 +279,54 @@ async def _upsert_contact(
 
     await db.contacts.update_one({"_id": existing["_id"]}, {"$set": update})
 
+def _send_push_sync(sub_doc: dict, payload: dict) -> Optional[str]:
+    private_key = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+    subject = os.environ.get("VAPID_SUBJECT", "").strip()
+    if not private_key or not subject:
+        logger.warning("VAPID_PRIVATE_KEY o VAPID_SUBJECT non impostate: notifica push saltata")
+        return None
+    try:
+        webpush(
+            subscription_info={
+                "endpoint": sub_doc["endpoint"],
+                "keys": sub_doc["keys"],
+            },
+            data=json.dumps(payload),
+            vapid_private_key=private_key,
+            vapid_claims={"sub": subject},
+        )
+        return None
+    except WebPushException as exc:
+        status = exc.response.status_code if exc.response is not None else None
+        if status in (404, 410):
+            return sub_doc["endpoint"]
+        logger.error("Errore invio push (%s): %s", status, exc)
+        return None
+    except Exception as exc:
+        logger.error("Errore imprevisto invio push: %s", exc)
+        return None
+
+
+async def _notify_new_comment(article_slug: str, author_name: str, content: str) -> None:
+    subs = await db.push_subscriptions.find({}).to_list(100)
+    if not subs:
+        return
+    preview = re.sub(r"\s+", " ", content).strip()
+    if len(preview) > 120:
+        preview = preview[:117] + "…"
+    payload = {
+        "title": f"Nuovo commento di {author_name}",
+        "body": preview,
+        "url": f"/{article_slug}",
+    }
+    stale_endpoints: list[str] = []
+    for sub in subs:
+        expired = await asyncio.to_thread(_send_push_sync, sub, payload)
+        if expired:
+            stale_endpoints.append(expired)
+    if stale_endpoints:
+        await db.push_subscriptions.delete_many({"endpoint": {"$in": stale_endpoints}})
+
 async def current_admin(request: Request) -> dict:
     token = token_from_request(request)
     if not token:
@@ -321,6 +380,23 @@ async def logout(response: Response):
 async def me(admin: dict = Depends(current_admin)):
     return admin
 
+@api.post("/push/subscribe")
+async def subscribe_push(body: PushSubscriptionIn, admin: dict = Depends(current_admin)):
+    now = now_iso()
+    await db.push_subscriptions.update_one(
+        {"endpoint": body.endpoint},
+        {
+            "$set": {
+                "endpoint": body.endpoint,
+                "keys": body.keys.model_dump(),
+                "admin_email": admin["email"],
+                "updated_at": now,
+            },
+            "$setOnInsert": {"created_at": now},
+        },
+        upsert=True,
+    )
+    return {"ok": True}
 
 @api.post("/auth/refresh")
 async def refresh(request: Request, response: Response):
@@ -671,6 +747,8 @@ async def create_comment(
             newsletter_opt_in=bool(body.notify_updates),
         )
     doc["_id"] = res.inserted_id
+    if not is_author_comment:
+        asyncio.create_task(_notify_new_comment(slug, doc["author_name"], doc["content"]))
     return _serialize_comment(doc, include_private=is_author_comment)
 
 
