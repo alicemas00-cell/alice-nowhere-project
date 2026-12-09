@@ -112,15 +112,20 @@ const setLink = () => {
     const raw = window.prompt("Link affiliato (lascia vuoto per rimuoverlo)", prev);
     if (raw === null) return;
     const url = normalizeUrl(raw);
-    if (!url) return c().setTextSelection({ from, to }).unsetLink().run();
-    c()
+    if (!url) {
+      editor.chain().focus().setTextSelection({ from, to }).unsetLink().run();
+      return;
+    }
+
+    editor
+      .chain()
+      .focus()
       .setTextSelection({ from, to })
-      .extendMarkRange("link")
-      .setLink({
+      .setMark("link", {
         href: url,
         target: "_blank",
         rel: "sponsored nofollow noopener",
-        class: "affiliate-link text-brand-pink underline decoration-brand-pink/60 underline-offset-2 font-semibold cursor-pointer",
+        class: "affiliate-link",
       })
       .run();
   };
