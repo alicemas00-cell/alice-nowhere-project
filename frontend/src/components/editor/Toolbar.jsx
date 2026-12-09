@@ -120,7 +120,7 @@ const setLink = () => {
         href: url,
         target: "_blank",
         rel: "sponsored nofollow noopener",
-        class: "affiliate-link",
+        class: "affiliate-link text-brand-pink underline decoration-brand-pink/60 underline-offset-2 font-semibold cursor-pointer",
       })
       .run();
   };
