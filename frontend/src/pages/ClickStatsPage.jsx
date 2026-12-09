@@ -109,11 +109,14 @@ export default function ClickStatsPage() {
       await api.post("/push/subscribe", subscription.toJSON());
       setPushStatus("active");
       setPushMessage("Notifiche attive su questo iPhone per i nuovi commenti.");
-    } catch (err) {
+      } catch (err) {
       setPushStatus("idle");
-      setPushMessage(err?.response?.data?.detail || "Impossibile attivare le notifiche al momento.");
+      const detail =
+        err?.response?.data?.detail ||
+        (err?.name ? `${err.name}: ${err.message}` : err?.message) ||
+        "Impossibile attivare le notifiche al momento.";
+      setPushMessage(detail);
     }
-  };
   
   useEffect(() => {
     let alive = true;
