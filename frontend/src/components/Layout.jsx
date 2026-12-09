@@ -21,7 +21,7 @@ const SiteTitle = ({ className = "", testId }) => (
   </span>
 );
 
-const navCls = ({ isActive }) => `text-sm font-semibold transition-colors hover:text-brand-pink ${isActive ? "text-brand-pink" : ""}`;
+const navCls = ({ isActive }) => `whitespace-nowrap text-sm font-semibold transition-colors hover:text-brand-pink ${isActive ? "text-brand-pink" : ""}`;
 
 export const Layout = () => {
   const { pathname } = useLocation();
@@ -37,14 +37,14 @@ export const Layout = () => {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-brand-blue-deep">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-paper text-brand-blue-deep">
       <header className="fixed inset-x-0 top-0 z-40 border-b border-brand-blue-deep/10 bg-paper/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-3">
           <Link to="/" className="flex items-center gap-2" data-testid="nav-logo">
             <Logo testId="nav-logo-image" className="size-11 sm:size-12" />
             <SiteTitle className="text-lg sm:text-xl" testId="nav-site-title" />
           </Link>
-          <nav className="order-3 flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-5 lg:order-2 lg:ml-auto lg:w-auto">
+          <nav className="order-3 flex w-full items-center gap-x-3 overflow-x-auto pb-1 sm:gap-x-5 lg:order-2 lg:ml-auto lg:w-auto lg:overflow-visible lg:pb-0">
             <NavLink to="/" end className={navCls} data-testid="nav-home">Home</NavLink> 
             <NavLink to="/about" className={navCls} data-testid="nav-about">About</NavLink>
             <NavLink to="/mappa" className={navCls} data-testid="nav-mappa">Mappa A-Z</NavLink>
