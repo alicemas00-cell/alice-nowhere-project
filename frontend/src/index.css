@@ -113,3 +113,19 @@ code {
         border-bottom-color: inherit;
     }
 }
+
+.article-content a,
+.article-content a.affiliate-link {
+  color: #ef4db4 !important;
+  text-decoration: underline !important;
+  text-decoration-color: rgba(239, 77, 180, 0.6) !important;
+  text-underline-offset: 3px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.article-content a:hover,
+.article-content a.affiliate-link:hover {
+  color: #c42d8c !important;
+}
