@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { Navigate } from "react-router-dom";
 import { api } from "@/lib/api";
 
+export const AUTH_TOKEN_KEY = "alice_access_token";
+
 const AuthContext = createContext({ user: false });
 
 export const AuthProvider = ({ children }) => {
@@ -13,10 +15,14 @@ export const AuthProvider = ({ children }) => {
       .then((r) => { if (alive) setUser(r.data); })
       .catch(async () => {
         try {
-          await api.post("/auth/refresh");
+          const refreshRes = await api.post("/auth/refresh");
+          if (refreshRes?.data?.access_token) {
+            localStorage.setItem(AUTH_TOKEN_KEY, refreshRes.data.access_token);
+          }
           const r = await api.get("/auth/me");
           if (alive) setUser(r.data);
         } catch (e) {
+          localStorage.removeItem(AUTH_TOKEN_KEY);
           if (alive) setUser(false);
         }
       });
@@ -25,12 +31,16 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback(async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
+    if (data?.access_token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, data.access_token);
+    }
     setUser(data);
     return data;
   }, []);
 
   const logout = useCallback(async () => {
     await api.post("/auth/logout").catch(() => {});
+    localStorage.removeItem(AUTH_TOKEN_KEY);
     setUser(false);
   }, []);
 
