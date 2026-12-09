@@ -11,7 +11,15 @@ import { Audio, Gallery, ProductBox, SpotifyEmbed, Video } from "./extensions";
 import { Toolbar } from "./Toolbar";
 
 const extensions = [
-  StarterKit.configure({ heading: { levels: [2, 3] }, link: { openOnClick: false } }),
+  StarterKit.configure({
+    heading: { levels: [2, 3] },
+    link: {
+      openOnClick: false,
+      HTMLAttributes: {
+        class: "text-brand-pink underline decoration-brand-pink/60 underline-offset-2 font-semibold cursor-pointer",
+      },
+    },
+  }),
   Image.configure({ resize: { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 80 } }),
   TextStyleKit,
   TextAlign.configure({ types: ["heading", "paragraph"] }),
