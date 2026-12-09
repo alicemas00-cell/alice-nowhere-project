@@ -131,18 +131,7 @@ const setLink = () => {
       .run();
   };
 
-    editor
-      .chain()
-      .focus()
-      .setTextSelection({ from, to })
-      .setMark("link", {
-        href: url,
-        target: "_blank",
-        rel: "sponsored nofollow noopener",
-        class: "affiliate-link",
-      })
-      .run();
-  };
+  
   return (
     <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-brand-blue-deep/10 bg-white/95 p-2 shadow-sm backdrop-blur sm:flex-wrap sm:overflow-visible" data-testid="editor-toolbar">
       <Btn label="Annulla" onClick={() => c().undo().run()} testId="tb-undo"><Undo2 className="size-4" /></Btn>
