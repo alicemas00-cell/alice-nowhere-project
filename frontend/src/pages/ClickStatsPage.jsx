@@ -24,11 +24,12 @@ const csvEscape = (value) => {
   return str;
 };
 
-const VAPID_PUBLIC_KEY = process.env.REACT_APP_VAPID_PUBLIC_KEY || "";
+const VAPID_PUBLIC_KEY = (process.env.REACT_APP_VAPID_PUBLIC_KEY || "").trim();
 
 function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const clean = base64String.trim().replace(/\s+/g, "");
+  const padding = "=".repeat((4 - (clean.length % 4)) % 4);
+  const base64 = (clean + padding).replace(/-/g, "+").replace(/_/g, "/");
   const rawData = window.atob(base64);
   const outputArray = new Uint8Array(rawData.length);
   for (let i = 0; i < rawData.length; ++i) {
@@ -98,12 +99,21 @@ export default function ClickStatsPage() {
         return;
       }
 
+      const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+      if (applicationServerKey.length !== 65 || applicationServerKey[0] !== 4) {
+      setPushStatus("idle");
+      setPushMessage(
+        `Chiave VAPID non valida in runtime (len=${applicationServerKey.length}, b0=${applicationServerKey[0]}). Verifica REACT_APP_VAPID_PUBLIC_KEY su Vercel.`
+      );
+      return;
+      }
+      
       const existingSub = await registration.pushManager.getSubscription();
       const subscription =
         existingSub ||
         (await registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          applicationServerKey,
         }));
 
       await api.post("/push/subscribe", subscription.toJSON());
