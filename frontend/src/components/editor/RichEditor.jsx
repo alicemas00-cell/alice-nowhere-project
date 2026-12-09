@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import Link from "@tiptap/extension-link";
 import { Image } from "@tiptap/extension-image";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import { TextAlign } from "@tiptap/extension-text-align";
@@ -13,11 +14,11 @@ import { Toolbar } from "./Toolbar";
 const extensions = [
   StarterKit.configure({
     heading: { levels: [2, 3] },
-    link: {
-      openOnClick: false,
-      HTMLAttributes: {
-        class: "text-brand-pink underline decoration-brand-pink/60 underline-offset-2 font-semibold cursor-pointer",
-      },
+  }),
+  Link.configure({
+    openOnClick: false,
+    HTMLAttributes: {
+      class: "text-brand-pink underline decoration-brand-pink/60 underline-offset-2 font-semibold cursor-pointer",
     },
   }),
   Image.configure({ resize: { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 80 } }),
