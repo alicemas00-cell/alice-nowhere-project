@@ -14,6 +14,7 @@ import { Toolbar } from "./Toolbar";
 const extensions = [
   StarterKit.configure({
     heading: { levels: [2, 3] },
+    link: false,
   }),
   Link.configure({
     openOnClick: false,
