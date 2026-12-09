@@ -121,6 +121,20 @@ const setLink = () => {
       .chain()
       .focus()
       .setTextSelection({ from, to })
+      .extendMarkRange("link")
+      .setLink({
+        href: url,
+        target: "_blank",
+        rel: "sponsored nofollow noopener",
+        class: "affiliate-link",
+      })
+      .run();
+  };
+
+    editor
+      .chain()
+      .focus()
+      .setTextSelection({ from, to })
       .setMark("link", {
         href: url,
         target: "_blank",
