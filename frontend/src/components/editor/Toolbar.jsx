@@ -113,7 +113,7 @@ const setLink = () => {
   if (raw === null) return;
   const url = normalizeUrl(raw);
   if (!url) {
-    editor.chain().focus().setTextSelection({ from, to }).unsetLink().run();
+    editor.chain().focus().setTextSelection({ from, to }).unsetMark("link").run();
     return;
   }
 
@@ -121,8 +121,7 @@ const setLink = () => {
     .chain()
     .focus()
     .setTextSelection({ from, to })
-    .extendMarkRange("link")
-    .setLink({
+    .setMark("link", {
       href: url,
       target: "_blank",
       rel: "sponsored nofollow noopener",
