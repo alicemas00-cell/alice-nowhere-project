@@ -65,6 +65,9 @@ export default function ArticlePage() {
         {article.excerpt && <p className="mt-8 text-xl leading-relaxed text-brand-blue-deep/75">{article.excerpt}</p>}
         {hasAffiliate(article.content_html) && <AffiliateNotice className="mt-8" />}
         <ArticleBody html={article.content_html || ""} onOpen={openLightbox} />
+        {article.published && (article.slug || slug) && (
+       <ArticleComments slug={article.slug || slug} />
+        )}
       </div>
       {lightbox && (
         <Lightbox images={lightbox.images} index={lightbox.index}
