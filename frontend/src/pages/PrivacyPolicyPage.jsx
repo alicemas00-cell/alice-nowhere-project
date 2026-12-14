@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
             <strong>Alice Mascherpa</strong>. Per qualsiasi richiesta relativa alla privacy o all&apos;esercizio
             dei diritti previsti dal Regolamento (UE) 2016/679 (GDPR) puoi scrivere a:{" "}
             <a
-              href="mailto:tua-email@esempio.it"
+              href="mailto:alicenowhere195@gmail.com"
               className="font-semibold text-brand-pink underline"
             >
               tua-email@esempio.it
