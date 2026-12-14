@@ -6,6 +6,7 @@ import { AffiliateTracker } from "@/components/AffiliateTracker";
 import { PageViewTracker } from "@/components/PageViewTracker";
 import { SearchDialog } from "@/components/SearchDialog";
 import { SocialMenu } from "@/components/SocialMenu";
+import { CookieBanner, openCookieBanner } from "@/components/CookieBanner";
 
 const LOGO_URL = "https://customer-assets-0z36b82j.emergentagent.net/job_dalla-a-alla-z-1--969mlcfq/artifacts/2b81c75a8e457b35_Gemini_Generated_Image_vqzfj5vqzfj5vqzf.png";
 
@@ -59,10 +60,24 @@ export const Layout = () => {
       <AdminBar />
       <PageViewTracker />
       <AffiliateTracker />
+      <CookieBanner />
       <footer className="bg-brand-blue-deep px-5 py-10 text-sm text-white/70">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
           <span className="flex items-center gap-3"><Logo className="size-14" testId="footer-logo" /><SiteTitle className="text-xl" testId="footer-site-title" /></span>
-          <span>Dalla A alla Z · 2026</span>
+          <div className="flex flex-wrap items-center gap-4">
+         <Link to="/privacy-policy" className="hover:text-white hover:underline">
+           Privacy &amp; Cookie Policy
+         </Link>
+         <button
+           type="button"
+           onClick={openCookieBanner}
+           className="hover:text-white hover:underline"
+           data-testid="footer-cookie-preferences"
+         >
+           Preferenze cookie
+         </button>
+         <span>Dalla A alla Z · 2026</span>
+       </div>
         </div>
       </footer>
     </div>
