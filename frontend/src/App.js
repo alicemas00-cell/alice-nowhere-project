@@ -16,6 +16,7 @@ import PackPage from "@/pages/PackPage";
 import PackEditorPage from "@/pages/PackEditorPage";
 import CountriesAdminPage from "@/pages/CountriesAdminPage";
 import ClickStatsPage from "@/pages/ClickStatsPage";
+import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
             <Route path="/cosa-porto-con-me" element={<PackIndexPage />} />
             <Route path="/galleria" element={<GalleryPage />} />
             <Route path="/accesso" element={<LoginPage />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
             <Route path="/scrivi/nuovo" element={<AdminRoute><EditorPage /></AdminRoute>} />
             <Route path="/scrivi/paesi" element={<AdminRoute><CountriesAdminPage /></AdminRoute>} />
             <Route path="/scrivi/statistiche" element={<AdminRoute><ClickStatsPage /></AdminRoute>} />
