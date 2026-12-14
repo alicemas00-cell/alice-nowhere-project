@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
               href="mailto:alicenowhere195@gmail.com"
               className="font-semibold text-brand-pink underline"
             >
-              tua-email@esempio.it
+              alicenowhere195@gmail.com
             </a>
             .
           </p>
